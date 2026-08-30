@@ -1,0 +1,24 @@
+# Abhängigkeiten für xtts_server.py  (XTTS-v2 über lokalen Server)
+#
+#   cd ~/scheumel
+#   rm -rf .venv                       # alte, kaputte Umgebung wegwerfen
+#   python3.11 -m venv .venv           # 3.10 / 3.11 bevorzugen (3.12 geht meist auch)
+#   source .venv/bin/activate
+#   pip install -U pip
+#   pip install -r requirements-xtts.txt
+#   python3 xtts_server.py
+#
+# Wichtig:
+#  * NICHT das alte Paket "TTS" benutzen – es ist unmaintaint und kollidiert mit
+#    aktuellem transformers ("cannot import name 'isin_mps_friendly'").
+#    Hier wird der gepflegte Fork "coqui-tts" verwendet (Import bleibt "TTS").
+#  * NumPy MUSS < 2 sein (numba/llvmlite/gruut sind gegen NumPy 1.x gebaut).
+#  * transformers ist gepinnt, weil coqui/tortoise interne APIs davon nutzen,
+#    die sich zwischen Versionen verschieben.
+
+numpy<2
+transformers==4.46.2
+coqui-tts
+
+# torch wird mitgezogen. Für NVIDIA-GPU ggf. zuerst die passende CUDA-Wheel
+# von https://pytorch.org/get-started/locally/ installieren, dann obiges.

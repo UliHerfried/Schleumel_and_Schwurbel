@@ -61,6 +61,14 @@
   details.card[open] summary{margin-bottom:10px}
   details.card ul{margin:0;padding-left:20px;color:var(--muted);font-size:.88rem}
   details.card li{margin:6px 0}
+  #clipList{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  #clipList .thumb{position:relative;width:104px;border:1px solid var(--line);border-radius:8px;
+    overflow:hidden;background:var(--bg)}
+  #clipList .thumb img{display:block;width:104px;height:64px;object-fit:cover}
+  #clipList .thumb .bar{display:flex;justify-content:space-between;padding:2px 4px;font-size:.75rem}
+  #clipList .thumb button{border:none;background:transparent;color:var(--ink);cursor:pointer;
+    padding:2px 5px;font-size:.8rem;line-height:1}
+  #clipList .thumb .idx{color:var(--muted);align-self:center}
 </style>
 </head>
 <body>
@@ -182,7 +190,9 @@
 
   <section class="card">
     <h2>2 &middot; Dialog bearbeiten</h2>
-    <p class="hint">Eine Sprechphase je Absatz, Format <code>Name: Text</code>. Absatz-Leerzeilen trennen die Phasen.</p>
+    <p class="hint">Eine Sprechphase je Absatz, Format <code>Name: Text</code>. Absatz-Leerzeilen trennen die Phasen.
+      Pause einf&uuml;gen: <code>[500ms]</code> mitten im Satz oder <code>[1.5s]</code> als eigener Absatz
+      (ohne Einheit = ms, max. 10&nbsp;s).</p>
     <textarea id="script" rows="14" spellcheck="false" placeholder="Erst oben ein Thema eingeben und &bdquo;Dialog vorschlagen&ldquo; dr&uuml;cken &ndash; oder hier direkt selbst schreiben."></textarea>
   </section>
 
@@ -197,6 +207,65 @@
     <progress id="prog" value="0" max="1" hidden></progress>
     <div id="status" class="status"></div>
     <div id="log"></div>
+  </section>
+
+  <section class="card">
+    <h2>4 &middot; Videoclip (MP4)</h2>
+    <p class="hint">Ein oder mehrere Bilder w&auml;hlen &ndash; daraus wird mit der synthetisierten
+      Dialog-Tonspur ein Video. Schon <strong>ein einzelnes Bild</strong> wird mit sanftem
+      Zoom/Schwenk (Ken&nbsp;Burns) animiert; mehrere Bilder ergeben eine Diashow. Die Aufnahme
+      l&auml;uft in Echtzeit im Browser. Chrome/Edge/Safari nehmen direkt <strong>MP4</strong> auf;
+      wo nur WebM geht (z.&nbsp;B. Firefox), wandelt die Seite es danach per ffmpeg in MP4 um.</p>
+    <input id="clipImgs" type="file" accept="image/*" multiple>
+    <div id="clipList"></div>
+    <div class="row">
+      <label>Format
+        <select id="clipRes">
+          <option value="1280x720">Quer &middot; 1280&times;720</option>
+          <option value="1920x1080">Quer &middot; 1920&times;1080</option>
+          <option value="1080x1080">Quadrat &middot; 1080&times;1080</option>
+          <option value="1080x1920">Hoch &middot; 1080&times;1920 (Reel/Shorts)</option>
+        </select>
+      </label>
+      <label>Bild einpassen
+        <select id="clipFit">
+          <option value="contain">ganz zeigen (Balken)</option>
+          <option value="cover">formatf&uuml;llend (beschneiden)</option>
+        </select>
+      </label>
+      <label>Bewegung
+        <select id="clipAnim">
+          <option value="auto" selected>automatisch abwechselnd</option>
+          <option value="kb">Ken Burns (Zoom + Schwenk)</option>
+          <option value="zoomin">langsam heranzoomen</option>
+          <option value="zoomout">langsam herauszoomen</option>
+          <option value="panlr">Schwenk links &rarr; rechts</option>
+          <option value="panrl">Schwenk rechts &rarr; links</option>
+          <option value="panud">Schwenk oben &rarr; unten</option>
+          <option value="none">keine (Standbild)</option>
+        </select>
+      </label>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px">
+      <input id="clipAuto" type="checkbox" checked style="width:auto;margin:0">
+      Bilddauer automatisch = Audiol&auml;nge &divide; Bildanzahl
+    </label>
+    <label id="clipSecWrap" hidden>Sekunden pro Bild
+      <input id="clipSec" type="number" min="1" max="30" step="0.5" value="4">
+    </label>
+    <label style="display:flex;align-items:center;gap:8px">
+      <input id="clipForceMp4" type="checkbox" checked style="width:auto;margin:0">
+      Immer MP4 &ndash; nimmt der Browser nur WebM auf, danach per ffmpeg umwandeln
+      (Ordner <code>ffmpeg/</code> n&ouml;tig; Core l&auml;dt einmalig ~32&nbsp;MB vom CDN)
+    </label>
+    <div class="btns">
+      <button id="clipMake" class="primary">&#127916; MP4 erstellen</button>
+    </div>
+    <progress id="clipProg" value="0" max="1" hidden></progress>
+    <div id="clipStatus" class="status"></div>
+    <video id="clipPreview" controls playsinline hidden
+      style="width:100%;margin-top:12px;border-radius:9px;background:#000"></video>
+    <canvas id="clipCanvas" hidden></canvas>
   </section>
 
   <details class="card">
@@ -252,8 +321,16 @@
         &bdquo;Phantom-Silben&ldquo; abschalten.</li>
       <li>Regler <em>Sprechpausen</em> steuert die Stille zwischen S&auml;tzen; der Sprecherwechsel
         bekommt automatisch 0,3&nbsp;s mehr.</li>
+      <li><strong>Pausen-Kommando</strong> im Dialogtext: <code>[500ms]</code>, <code>[1,2s]</code>,
+        <code>[pause 750]</code> oder <code>[800]</code> (ohne Einheit = Millisekunden, 0&ndash;10&nbsp;s).
+        Mitten im Satz f&uuml;gt es dort eine Stille ein; als eigener Absatz ersetzt es an dieser
+        Stelle die automatische Sprecherpause. Gilt f&uuml;r Piper und XTTS.</li>
       <li>Bezugsquelle der Stimmen: <code>rhasspy/piper-voices</code>, Pfad
         <code>/de/de_DE/mls/medium/</code>.</li>
+      <li><strong>Zum Hochladen:</strong> <code>schleumel-schwurbel.html</code> und der Ordner
+        <code>ffmpeg/</code> (2&nbsp;Dateien, ~8&nbsp;KB, f&uuml;r die WebM&rarr;MP4-Umwandlung).
+        Piper-Modell optional daneben, sonst wird es von HuggingFace geladen. Der ffmpeg-Core
+        (~32&nbsp;MB) kommt vom CDN und braucht kein COOP/COEP.</li>
     </ul>
   </details>
 </main>
@@ -261,6 +338,7 @@
 <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.webgpu.min.js" onerror="window.__ortFail=1"></script>
 <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.js" onerror="window.__phonFail=1"></script>
 <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@breezystack/lamejs@1.2.7/dist/lamejs.iife.js" onerror="window.__lameFail=1"></script>
+<script src="ffmpeg/ffmpeg.js" onerror="window.__ffFail=1"></script>
 <script type="module">
 "use strict";
 
@@ -976,15 +1054,40 @@ async function synthPhase(text, speakerId, opts = {}){
 /* ----------------------------------------------------------------------------
    Skript parsen
 ---------------------------------------------------------------------------- */
+/* Pausen-Kommando im Text:  [500ms]  [1.2s]  [pause 750]  [800]  (ohne Einheit = ms) */
+const PAUSE_SRC = "\\[\\s*(?:pause\\s*[:=]?\\s*)?(\\d+(?:[.,]\\d+)?)\\s*(ms|s|sek\\w*|sec\\w*|milli\\w*)?\\s*\\]";
+function pauseMs(num, unit){
+  const v = parseFloat(String(num).replace(",", "."));
+  return Math.max(0, Math.min(10000, Math.round(/^(s|sek|sec)/i.test(unit || "") ? v * 1000 : v)));
+}
+function parsePauses(text){
+  const re = new RegExp(PAUSE_SRC, "gi"), parts = [];
+  let last = 0, m;
+  while ((m = re.exec(text))){
+    const pre = text.slice(last, m.index).trim();
+    if (pre) parts.push({ t: pre });
+    parts.push({ ms: pauseMs(m[1], m[2]) });
+    last = re.lastIndex;
+  }
+  const tail = text.slice(last).trim();
+  if (tail) parts.push({ t: tail });
+  return parts.length ? parts : [{ t: text.trim() }];
+}
+
 function parseScript(){
   const a = (nameAEl.value.trim() || "Schleumel").toLowerCase();
   const b = (nameBEl.value.trim() || "Schwurbel").toLowerCase();
   const segs = [];
   const useEmo = emoEnabled();
+  const onlyPause = new RegExp("^" + PAUSE_SRC + "$", "i");
   let unknownWarned = false;
   const blocks = scriptEl.value.split(/\n\s*\n/);
   for (const block of blocks){
     const text = block.trim(); if (!text) continue;
+
+    const op = text.match(onlyPause);          // eigenständige Pause (ganzer Absatz)
+    if (op){ segs.push({ pause: pauseMs(op[1], op[2]) }); continue; }
+
     const m = text.match(/^\s*([^:\n]{1,60}):\s*([\s\S]+)$/);
     let who = "A", body = text, emo = null;
     if (m){
@@ -1001,8 +1104,11 @@ function parseScript(){
       else if (!unknownWarned){ log(`Unbekannter Sprecher „${nm}“ – Stimme A verwendet.`); unknownWarned = true; }
     }
     body = body.replace(/\s+/g, " ").trim();
-    if (useEmo && autoemoEl.checked && !emo) emo = autoEmo(body);
-    if (body) segs.push({ who, text: body, emo: emo || "neutral" });
+    const parts = parsePauses(body);
+    const spoken = parts.filter(p => p.t).map(p => p.t).join(" ").trim();
+    if (!spoken && !parts.some(p => p.ms)) continue;
+    if (useEmo && autoemoEl.checked && !emo) emo = autoEmo(spoken);
+    segs.push({ who, text: spoken, emo: emo || "neutral", parts });
   }
   return segs;
 }
@@ -1030,17 +1136,28 @@ async function renderAll(){
   const nameOf = { A: nameAEl.value.trim() || "Schleumel", B: nameBEl.value.trim() || "Schwurbel" };
   const chunks = [];
   let sr = xtts ? 24000 : (cfg.audio.sample_rate || 22050);
+  const silence = ms => new Float32Array(Math.max(0, Math.round(sr * ms / 1000)));
   for (let i = 0; i < segs.length; i++){
     const g = segs[i];
-    status(`Synthetisiere ${i + 1}/${segs.length} – ${nameOf[g.who]}` +
-           (g.emo && g.emo !== "neutral" ? ` (${g.emo})` : "") +
-           (xtts ? " · XTTS" : "") + " …");
-    setProg((i) / segs.length, true);
-    const { pcm, sampleRate } = await synthPhase(g.text, spk[g.who],
-      { emo: g.emo, pitchPct: pitch[g.who], xttsSpeaker: xspk[g.who] });
-    sr = sampleRate;
-    chunks.push(pcm);
-    if (i < segs.length - 1) chunks.push(new Float32Array(Math.round(sr * gapTurn())));
+    if (g.pause != null){                       // eigenständiges Pausen-Kommando
+      status(`Pause ${g.pause} ms (${i + 1}/${segs.length}) …`);
+      chunks.push(silence(g.pause));
+      continue;
+    }
+    setProg(i / segs.length, true);
+    const opts = { emo: g.emo, pitchPct: pitch[g.who], xttsSpeaker: xspk[g.who] };
+    for (const part of (g.parts || [{ t: g.text }])){
+      if (part.ms != null){ chunks.push(silence(part.ms)); continue; }
+      if (!part.t) continue;
+      status(`Synthetisiere ${i + 1}/${segs.length} – ${nameOf[g.who]}` +
+             (g.emo && g.emo !== "neutral" ? ` (${g.emo})` : "") +
+             (xtts ? " · XTTS" : "") + " …");
+      const { pcm, sampleRate } = await synthPhase(part.t, spk[g.who], opts);
+      sr = sampleRate;
+      chunks.push(pcm);
+    }
+    // automatische Sprecherpause – entfällt, wenn als Nächstes ein Pausen-Kommando kommt
+    if (i < segs.length - 1 && segs[i + 1].pause == null) chunks.push(silence(gapTurn() * 1000));
   }
   setProg(null, false);
   status("Synthese fertig.");
@@ -1213,6 +1330,254 @@ wavBtn.addEventListener("click", async () => {
     status("Fehler: " + e.message); log("Fehler: " + (e.stack || e.message));
   }finally{ setBusy(false); }
 });
+
+/* ----------------------------------------------------------------------------
+   Videoclip (MP4/WebM) aus Bild(ern) + Dialog-Tonspur, via MediaRecorder
+---------------------------------------------------------------------------- */
+const clipImgsEl = $("#clipImgs"), clipListEl = $("#clipList"), clipResEl = $("#clipRes");
+const clipFitEl = $("#clipFit"), clipAnimEl = $("#clipAnim"), clipAutoEl = $("#clipAuto"), clipSecEl = $("#clipSec");
+const clipForceMp4El = $("#clipForceMp4");
+/* ffmpeg.wasm: die Glue-Dateien liegen lokal (ffmpeg/ffmpeg.js + ffmpeg/814.ffmpeg.js,
+   ~8 KB); Core + WASM (~32 MB) kommen einmalig vom CDN und werden als Blob übergeben.
+   Single-threaded – kein COOP/COEP nötig. */
+const FFCORE = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
+let ffmpeg = null;
+async function toBlobURL(url, mime){
+  const buf = await (await fetch(url)).arrayBuffer();
+  return URL.createObjectURL(new Blob([buf], { type: mime }));
+}
+async function getFfmpeg(){
+  if (ffmpeg) return ffmpeg;
+  if (!window.FFmpegWASM || !window.FFmpegWASM.FFmpeg)
+    throw new Error("ffmpeg/ffmpeg.js nicht geladen (Ordner „ffmpeg/“ mit hochladen).");
+  clipStatus("Lade Video-Umwandler (ffmpeg, einmalig ~32 MB) …");
+  const ff = new window.FFmpegWASM.FFmpeg();
+  ff.on("progress", ({ progress }) => {
+    if (progress >= 0 && progress <= 1) setClipProg(0.1 + progress * 0.88, true);
+  });
+  await ff.load({
+    coreURL: await toBlobURL(`${FFCORE}/ffmpeg-core.js`, "text/javascript"),
+    wasmURL: await toBlobURL(`${FFCORE}/ffmpeg-core.wasm`, "application/wasm")
+  });
+  ffmpeg = ff;
+  return ff;
+}
+async function webmToMp4(blob){
+  const ff = await getFfmpeg();
+  await ff.writeFile("in.webm", new Uint8Array(await blob.arrayBuffer()));
+  clipStatus("Wandle in MP4 um (ffmpeg) …"); setClipProg(0.1, true);
+  await ff.exec(["-i", "in.webm", "-c:v", "libx264", "-preset", "veryfast",
+    "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "out.mp4"]);
+  const data = await ff.readFile("out.mp4");
+  try{ await ff.deleteFile("in.webm"); await ff.deleteFile("out.mp4"); }catch(e){}
+  return new Blob([data.buffer], { type: "video/mp4" });
+}
+const clipMakeEl = $("#clipMake"), clipProgEl = $("#clipProg"), clipStatusEl = $("#clipStatus");
+const clipPrev = $("#clipPreview"), clipCanvasEl = $("#clipCanvas"), clipSecWrapEl = $("#clipSecWrap");
+let clipImages = [];
+let clipRecorder = null, clipStopEarly = false;
+
+function clipStatus(t){ clipStatusEl.textContent = t || ""; }
+function setClipProg(v, show){ clipProgEl.hidden = !show && v == null; if (v != null) clipProgEl.value = v; }
+
+clipAutoEl.addEventListener("change", () => { clipSecWrapEl.hidden = clipAutoEl.checked; });
+
+clipImgsEl.addEventListener("change", async () => {
+  for (const f of Array.from(clipImgsEl.files)){
+    if (!f.type.startsWith("image/")) continue;
+    if (clipImages.length >= 12){ clipStatus("Maximal 12 Bilder."); break; }
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    const ok = await new Promise(res => { img.onload = () => res(true); img.onerror = () => res(false); img.src = url; });
+    if (ok && img.naturalWidth) clipImages.push({ name: f.name, url, img });
+    else URL.revokeObjectURL(url);
+  }
+  clipImgsEl.value = "";
+  renderClipList();
+});
+
+function renderClipList(){
+  clipListEl.innerHTML = "";
+  clipImages.forEach((it, i) => {
+    const d = document.createElement("div"); d.className = "thumb";
+    const im = document.createElement("img"); im.src = it.url; im.alt = it.name;
+    const bar = document.createElement("div"); bar.className = "bar";
+    const mk = (t, fn, title) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.title = title; b.onclick = fn; return b; };
+    bar.appendChild(mk("◀", () => clipMove(i, -1), "nach vorne"));
+    const idx = document.createElement("span"); idx.className = "idx"; idx.textContent = (i + 1) + "/" + clipImages.length;
+    bar.appendChild(idx);
+    bar.appendChild(mk("▶", () => clipMove(i, 1), "nach hinten"));
+    bar.appendChild(mk("✕", () => { URL.revokeObjectURL(it.url); clipImages.splice(i, 1); renderClipList(); }, "entfernen"));
+    d.appendChild(im); d.appendChild(bar);
+    clipListEl.appendChild(d);
+  });
+}
+function clipMove(i, dir){
+  const j = i + dir;
+  if (j < 0 || j >= clipImages.length) return;
+  [clipImages[i], clipImages[j]] = [clipImages[j], clipImages[i]];
+  renderClipList();
+}
+
+function drawFitted(cx, img, W, H, mode){
+  cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
+  const ir = img.naturalWidth / img.naturalHeight, tr = W / H, wide = ir > tr;
+  let dw, dh;
+  if (mode === "cover" ? !wide : wide){ dw = W; dh = W / ir; }
+  else { dh = H; dw = H * ir; }
+  cx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+}
+/* Ken-Burns / Schwenk: Bild bildschirmfüllend + Overscan, Transform über t01 (0..1). */
+const CLIP_ANIM_SEQ = ["kb", "panlr", "zoomin", "panrl", "zoomout", "panud"];
+const easeInOut = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+function animFor(i){
+  const v = clipAnimEl.value;
+  return v === "auto" ? CLIP_ANIM_SEQ[i % CLIP_ANIM_SEQ.length] : v;
+}
+function drawFrame(cx, img, W, H, fit, anim, t01){
+  cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
+  if (!anim || anim === "none"){ drawFitted(cx, img, W, H, fit); return; }
+  const e = easeInOut(Math.min(1, Math.max(0, t01)));
+  const ir = img.naturalWidth / img.naturalHeight, tr = W / H;
+  let cw, ch;                                   // "cover"-Grundgröße
+  if (ir > tr){ ch = H; cw = H * ir; } else { cw = W; ch = W / ir; }
+  const Z0 = 1.05, Z1 = 1.18;
+  let scale = Z0 + (Z1 - Z0) * e, cxr = 0.5, cyr = 0.5;
+  if (anim === "zoomout")      scale = Z1 - (Z1 - Z0) * e;
+  else if (anim === "panlr"){  scale = Z1; cxr = 0.12 + 0.76 * e; }
+  else if (anim === "panrl"){  scale = Z1; cxr = 0.88 - 0.76 * e; }
+  else if (anim === "panud"){  scale = Z1; cyr = 0.12 + 0.76 * e; }
+  else if (anim === "kb"){     cxr = 0.30 + 0.40 * e; cyr = 0.44 + 0.14 * e; }
+  const dw = cw * scale, dh = ch * scale;
+  cx.drawImage(img, -(dw - W) * cxr, -(dh - H) * cyr, dw, dh);
+}
+function pickClipMime(){
+  const c = [
+    'video/mp4;codecs="avc1.42E01E,mp4a.40.2"',
+    'video/mp4;codecs=h264,aac',
+    'video/mp4',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm'
+  ];
+  return (window.MediaRecorder && c.find(m => { try{ return MediaRecorder.isTypeSupported(m); }catch(e){ return false; } })) || "";
+}
+
+async function buildClip(){
+  if (clipRecorder){ clipStopEarly = true; try{ clipRecorder.stop(); }catch(e){} return; }
+  if (busy) return;
+  if (!clipImages.length){ clipStatus("Bitte zuerst ein oder mehrere Bilder wählen."); return; }
+  if (!window.MediaRecorder){ clipStatus("Dieser Browser kann keine Videoaufnahme (MediaRecorder)."); return; }
+
+  setBusy(true);
+  if (clipPrev.src){ URL.revokeObjectURL(clipPrev.src); clipPrev.removeAttribute("src"); }
+  clipPrev.hidden = true;
+  try{
+    clipStatus("Synthetisiere Tonspur …");
+    const { pcm, sampleRate } = await renderAll();
+    if (!pcm.length) throw new Error("Keine Tonspur – Dialog leer?");
+    const dur = pcm.length / sampleRate;
+
+    const [W, H] = clipResEl.value.split("x").map(Number);
+    const fit = clipFitEl.value;
+    const N = clipImages.length;
+    const perImg = clipAutoEl.checked
+      ? Math.max(0.6, dur / N)
+      : Math.max(0.6, parseFloat(clipSecEl.value) || 4);
+
+    const cv = clipCanvasEl; cv.width = W; cv.height = H;
+    const cx = cv.getContext("2d", { alpha: false });
+    drawFrame(cx, clipImages[0].img, W, H, fit, animFor(0), 0);
+
+    // Audio -> MediaStream
+    const actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") await actx.resume();
+    const abuf = actx.createBuffer(1, pcm.length, sampleRate);
+    abuf.copyToChannel(pcm, 0);
+    const srcNode = actx.createBufferSource(); srcNode.buffer = abuf;
+    const dest = actx.createMediaStreamDestination();
+    srcNode.connect(dest);
+
+    const fps = 25;
+    const vStream = cv.captureStream(fps);
+    const stream = new MediaStream([...vStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+
+    const mime = pickClipMime();
+    const chunks = [];
+    const rec = new MediaRecorder(stream, mime
+      ? { mimeType: mime, videoBitsPerSecond: 4500000, audioBitsPerSecond: 160000 }
+      : { videoBitsPerSecond: 4500000 });
+    clipRecorder = rec;
+    clipStopEarly = false;
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+
+    const done = new Promise(resolve => { rec.onstop = resolve; });
+
+    const isMp4 = (mime || rec.mimeType || "").indexOf("mp4") >= 0;
+    clipMakeEl.textContent = "⏹ Aufnahme beenden";
+    clipStatus(`Nimm auf … (Echtzeit, ~${Math.ceil(dur)} s) · Format ${isMp4 ? "MP4" : "WebM"}`);
+    setClipProg(0, true);
+
+    rec.start(250);
+    const t0 = performance.now();
+    srcNode.start();
+
+    let raf = 0;
+    const tick = () => {
+      const t = (performance.now() - t0) / 1000;
+      const idx = Math.min(N - 1, Math.max(0, Math.floor(t / perImg)));
+      const tin = Math.min(1, Math.max(0, (t - idx * perImg) / perImg));
+      drawFrame(cx, clipImages[idx].img, W, H, fit, animFor(idx), tin);
+      let a = 0;
+      if (t < 0.35) a = 1 - t / 0.35;
+      else if (t > dur - 0.4) a = Math.min(1, (t - (dur - 0.4)) / 0.4);
+      if (a > 0){ cx.fillStyle = `rgba(0,0,0,${a.toFixed(3)})`; cx.fillRect(0, 0, W, H); }
+      setClipProg(Math.min(1, t / dur));
+      if (t >= dur || clipStopEarly){
+        try{ srcNode.stop(); }catch(e){}
+        try{ rec.state !== "inactive" && rec.stop(); }catch(e){}
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+
+    await done;
+    cancelAnimationFrame(raf);
+    try{ actx.close(); }catch(e){}
+    clipRecorder = null;
+    clipMakeEl.textContent = "🎬 MP4 erstellen";
+
+    if (!chunks.length) throw new Error("Aufnahme leer.");
+    let blob = new Blob(chunks, { type: isMp4 ? "video/mp4" : "video/webm" });
+    let ext = isMp4 ? "mp4" : "webm";
+
+    if (!isMp4 && clipForceMp4El.checked){
+      try{
+        blob = await webmToMp4(blob);
+        ext = "mp4";
+      }catch(e){
+        log("MP4-Umwandlung fehlgeschlagen: " + (e.message || e));
+        clipStatus("MP4-Umwandlung nicht möglich – speichere WebM. (" + (e.message || e) + ")");
+      }
+    }
+    setClipProg(null, false);
+
+    const fn = `${slug(nameAEl.value)}-vs-${slug(nameBEl.value)}_${slug(topicEl.value)}.${ext}`;
+    download(blob, fn);
+    if (clipPrev.src) URL.revokeObjectURL(clipPrev.src);
+    clipPrev.src = URL.createObjectURL(blob); clipPrev.hidden = false;
+    clipStatus(`${ext.toUpperCase()} fertig (${(blob.size / 1048576).toFixed(1)} MB` +
+      (ext === "webm" ? " – MP4-Umwandlung ist deaktiviert" : "") + ").");
+  }catch(e){
+    clipRecorder = null;
+    clipMakeEl.textContent = "🎬 MP4 erstellen";
+    setClipProg(null, false);
+    clipStatus("Fehler: " + (e.message || e));
+    log("Video-Fehler: " + (e.stack || e.message || e));
+  }finally{ setBusy(false); }
+}
+clipMakeEl.addEventListener("click", buildClip);
 
 /* Konfig-&Auml;nderungen entwerten das Render-Cache */
 [voiceAEl, voiceBEl, tempoEl, scriptEl, nameAEl, nameBEl, trimEl, phantomEl, gapEl,

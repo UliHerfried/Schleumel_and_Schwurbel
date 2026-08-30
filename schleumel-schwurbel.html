@@ -1,0 +1,1633 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schleumel &amp; Schwurbel &ndash; Sprachdialog</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#ffffff; --ink:#1c2230; --muted:#5c6577;
+    --line:#dfe3ea; --accentA:#0d8f8f; --accentB:#7b46c9;
+    --warn-bg:#fff4e0; --warn-ink:#7a4d00; --warn-line:#f0c877;
+    --primary:#2b59ff; --primary-ink:#fff; --shadow:0 1px 2px rgba(20,25,40,.06),0 8px 24px rgba(20,25,40,.06);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#12141a; --card:#1b1e26; --ink:#e9ecf3; --muted:#9aa3b4;
+      --line:#2c313d; --accentA:#3fd0cf; --accentB:#b394f5;
+      --warn-bg:#2e2410; --warn-ink:#f0c877; --warn-line:#6b5320;
+      --primary:#5b7bff; --primary-ink:#0b0e16; --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  main{max-width:780px;margin:0 auto;padding:32px 20px 80px}
+  h1{font-size:1.6rem;margin:0 0 6px}
+  h2{font-size:1.05rem;margin:0 0 14px;letter-spacing:.01em}
+  .intro{color:var(--muted);margin:0 0 22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:20px;margin:16px 0;box-shadow:var(--shadow)}
+  label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:12px}
+  input[type=text],select,textarea{width:100%;margin-top:5px;padding:10px 12px;border:1px solid var(--line);
+    border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
+  textarea{resize:vertical;line-height:1.6;font-size:.95rem}
+  input[type=range]{width:100%;margin-top:8px;accent-color:var(--primary)}
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .row > label{flex:1 1 220px;margin-bottom:12px}
+  fieldset{border:1px solid var(--line);border-radius:9px;margin:0 0 14px;padding:10px 14px}
+  legend{font-size:.85rem;color:var(--muted);padding:0 6px}
+  fieldset label{display:inline-flex;align-items:center;gap:7px;margin:4px 18px 4px 0;color:var(--ink)}
+  button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);padding:10px 16px;transition:filter .15s,opacity .15s}
+  button:hover:not(:disabled){filter:brightness(1.05)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button.primary{background:var(--primary);color:var(--primary-ink);border-color:transparent;font-weight:600}
+  button.ghost{background:transparent}
+  button.mini{padding:6px 10px;font-size:.82rem;margin-top:6px}
+  .btns{display:flex;gap:10px;flex-wrap:wrap}
+  .tagA{color:var(--accentA);font-weight:600}
+  .tagB{color:var(--accentB);font-weight:600}
+  .hint{font-size:.85rem;color:var(--muted);margin:0 0 10px}
+  code{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.85em}
+  progress{width:100%;height:10px;margin-top:14px}
+  .status{margin-top:12px;font-size:.9rem;color:var(--muted);min-height:1.4em}
+  #log{margin-top:8px;font-size:.8rem;color:var(--muted);white-space:pre-wrap;
+    max-height:130px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .warn{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);
+    border-radius:11px;padding:14px 16px;font-size:.9rem;margin:14px 0}
+  .warn code{background:rgba(0,0,0,.12);border-color:transparent;color:inherit}
+  details.card summary{cursor:pointer;font-weight:600;font-size:.95rem}
+  details.card[open] summary{margin-bottom:10px}
+  details.card ul{margin:0;padding-left:20px;color:var(--muted);font-size:.88rem}
+  details.card li{margin:6px 0}
+  #clipList{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  #clipList .thumb{position:relative;width:104px;border:1px solid var(--line);border-radius:8px;
+    overflow:hidden;background:var(--bg)}
+  #clipList .thumb img{display:block;width:104px;height:64px;object-fit:cover}
+  #clipList .thumb .bar{display:flex;justify-content:space-between;padding:2px 4px;font-size:.75rem}
+  #clipList .thumb button{border:none;background:transparent;color:var(--ink);cursor:pointer;
+    padding:2px 5px;font-size:.8rem;line-height:1}
+  #clipList .thumb .idx{color:var(--muted);align-self:center}
+</style>
+</head>
+<body>
+<main>
+  <h1>Schleumel &amp; Schwurbel</h1>
+  <p class="intro">Gib ein Thema vor &ndash; die Seite entwirft einen kurzen, kontroversen aber
+  gesitteten Schlagabtausch. Text frei bearbeiten, dann mit synthetischen Stimmen
+  (Piper&nbsp;&middot;&nbsp;<code>de_DE/mls/medium</code>) abspielen und als MP3 speichern.</p>
+
+  <div id="fileWarn" class="warn" hidden>
+    <strong>Diese Datei l&auml;uft gerade &uuml;ber <code>file://</code>.</strong>
+    Die Sprachsynthese braucht einen lokalen Webserver. Im Ordner der Datei ausf&uuml;hren:
+    <br><code>python3 -m http.server 8000</code><br>
+    und dann <code>http://localhost:8000/schleumel-schwurbel.html</code> &ouml;ffnen.
+  </div>
+  <div id="netWarn" class="warn" hidden></div>
+
+  <section class="card">
+    <h2>1 &middot; Thema &amp; Sprecher</h2>
+    <label>Thema
+      <input id="topic" type="text" placeholder="z. B. die Vier-Tage-Woche, k&uuml;nstliche Intelligenz, Homeoffice">
+    </label>
+    <div class="row">
+      <label>Name A <input id="nameA" type="text" value="Schleumel" maxlength="30"></label>
+      <label>Name B <input id="nameB" type="text" value="Schwurbel" maxlength="30"></label>
+    </div>
+    <fieldset>
+      <legend>Wer beginnt?</legend>
+      <label><input type="radio" name="starter" value="A" checked> <span id="starterA">Schleumel</span></label>
+      <label><input type="radio" name="starter" value="B"> <span id="starterB">Schwurbel</span></label>
+    </fieldset>
+    <label>Sprechphasen je Person
+      <input id="phases" type="number" min="2" max="5" step="1" value="2">
+    </label>
+
+    <label>Sprach-Engine
+      <select id="engine">
+        <option value="piper">Piper &ndash; im Browser (schnell, l&auml;uft offline)</option>
+        <option value="xtts">XTTS-v2 &ndash; lokaler Server (nat&uuml;rlicher, deutlich langsamer)</option>
+      </select>
+    </label>
+
+    <div id="piperVoices" class="row">
+      <label>Piper-Stimme <span class="tagA" id="voiceLabelA">Schleumel</span>
+        <select id="voiceA"></select>
+        <button type="button" class="mini" data-probe="A">&#9654;&#65038; Probe</button>
+      </label>
+      <label>Piper-Stimme <span class="tagB" id="voiceLabelB">Schwurbel</span>
+        <select id="voiceB"></select>
+        <button type="button" class="mini" data-probe="B">&#9654;&#65038; Probe</button>
+      </label>
+    </div>
+
+    <div id="xttsPanel" hidden>
+      <label>XTTS-Server
+        <span style="display:flex;gap:8px">
+          <input id="xttsUrl" type="text" value="http://localhost:8020" style="flex:1">
+          <button type="button" id="xttsCheck" class="mini">Verbinden</button>
+        </span>
+      </label>
+      <p class="hint" id="xttsStatus">Server nicht gepr&uuml;ft. <code>python3 xtts_server.py</code> starten, dann &bdquo;Verbinden&ldquo;.</p>
+      <div class="row">
+        <label>XTTS-Stimme <span class="tagA" id="xVoiceLabelA">Schleumel</span>
+          <select id="xVoiceA"><option>&ndash; verbinden &ndash;</option></select>
+          <button type="button" class="mini" data-probe="A">&#9654;&#65038; Probe</button>
+        </label>
+        <label>XTTS-Stimme <span class="tagB" id="xVoiceLabelB">Schwurbel</span>
+          <select id="xVoiceB"><option>&ndash; verbinden &ndash;</option></select>
+          <button type="button" class="mini" data-probe="B">&#9654;&#65038; Probe</button>
+        </label>
+      </div>
+      <label>Sprache <select id="xLang"><option value="de">de</option></select></label>
+    </div>
+
+    <div class="row">
+      <label>Tonh&ouml;he / Klangfarbe <span class="tagA" id="pitchNameA">Schleumel</span> &ndash; <span id="pitchAL">0</span>
+        <input id="pitchA" type="range" min="-8" max="8" step="1" value="2">
+      </label>
+      <label>Tonh&ouml;he / Klangfarbe <span class="tagB" id="pitchNameB">Schwurbel</span> &ndash; <span id="pitchBL">0</span>
+        <input id="pitchB" type="range" min="-8" max="8" step="1" value="-4">
+      </label>
+    </div>
+
+    <label>Sprechtempo (links langsamer, rechts schneller)
+      <input id="tempo" type="range" min="0.7" max="1.4" step="0.05" value="1">
+    </label>
+    <label style="display:flex;align-items:center;gap:8px">
+      <input id="emoOn" type="checkbox" checked style="width:auto;margin:0">
+      <strong>Emotionalit&auml;t</strong> (Ausdruck, Tags, Betonung, Zufallsvariation)
+    </label>
+    <label>&nbsp;&nbsp;&#8627; Ausdruck &ndash; <span id="exprL"></span>
+      <input id="expr" type="range" min="0" max="1" step="0.05" value="0.55">
+    </label>
+    <label>Sprechpausen &ndash; <span id="gapLbl"></span>
+      <input id="gap" type="range" min="0.05" max="0.9" step="0.05" value="0.3">
+    </label>
+    <label style="display:flex;align-items:center;gap:8px">
+      <input id="gpu" type="checkbox" checked style="width:auto;margin:0">
+      GPU nutzen (WebGPU), sonst CPU
+    </label>
+    <label style="display:flex;align-items:center;gap:8px">
+      <input id="trim" type="checkbox" checked style="width:auto;margin:0">
+      Wortenden sauber abschneiden (Nachh&auml;nger &amp; Rauschfahnen entfernen)
+    </label>
+    <label style="display:flex;align-items:center;gap:8px">
+      <input id="phantom" type="checkbox" checked style="width:auto;margin:0">
+      Phantom-Silben am Satzende entfernen (aggressiv)
+    </label>
+    <label style="display:flex;align-items:center;gap:8px">
+      <input id="autoemo" type="checkbox" checked style="width:auto;margin:0">
+      &#8627; Emotion automatisch aus Satzzeichen &amp; Stichw&ouml;rtern ableiten
+    </label>
+    <p class="hint">Bei aktiver Emotionalit&auml;t pro Zeile setzbar:
+      <code>Schwurbel (emp&ouml;rt): &hellip;</code> &ndash; m&ouml;glich: ruhig, nachdenklich,
+      skeptisch, sp&ouml;ttisch, emp&ouml;rt, energisch, resigniert.</p>
+    <p class="hint" id="accel"></p>
+    <button id="gen" class="primary">Dialog vorschlagen</button>
+  </section>
+
+  <section class="card">
+    <h2>2 &middot; Dialog bearbeiten</h2>
+    <p class="hint">Eine Sprechphase je Absatz, Format <code>Name: Text</code>. Absatz-Leerzeilen trennen die Phasen.
+      Pause einf&uuml;gen: <code>[500ms]</code> mitten im Satz oder <code>[1.5s]</code> als eigener Absatz
+      (ohne Einheit = ms, max. 10&nbsp;s).</p>
+    <textarea id="script" rows="14" spellcheck="false" placeholder="Erst oben ein Thema eingeben und &bdquo;Dialog vorschlagen&ldquo; dr&uuml;cken &ndash; oder hier direkt selbst schreiben."></textarea>
+  </section>
+
+  <section class="card">
+    <h2>3 &middot; Abspielen &amp; herunterladen</h2>
+    <div class="btns">
+      <button id="play" class="primary">&#9654;&#65038; Abspielen</button>
+      <button id="stop" disabled>&#9632; Stop</button>
+      <button id="mp3">&#8681; Als MP3</button>
+      <button id="wav" class="ghost">&#8681; WAV</button>
+    </div>
+    <progress id="prog" value="0" max="1" hidden></progress>
+    <div id="status" class="status"></div>
+    <div id="log"></div>
+  </section>
+
+  <section class="card">
+    <h2>4 &middot; Videoclip (MP4)</h2>
+    <p class="hint">Ein oder mehrere Bilder w&auml;hlen &ndash; daraus wird mit der synthetisierten
+      Dialog-Tonspur ein Video. Schon <strong>ein einzelnes Bild</strong> wird mit sanftem
+      Zoom/Schwenk (Ken&nbsp;Burns) animiert; mehrere Bilder ergeben eine Diashow. Die Aufnahme
+      l&auml;uft in Echtzeit im Browser. Chrome/Edge/Safari nehmen direkt <strong>MP4</strong> auf;
+      wo nur WebM geht (z.&nbsp;B. Firefox), wandelt die Seite es danach per ffmpeg in MP4 um.</p>
+    <input id="clipImgs" type="file" accept="image/*" multiple>
+    <div id="clipList"></div>
+    <div class="row">
+      <label>Format
+        <select id="clipRes">
+          <option value="1280x720">Quer &middot; 1280&times;720</option>
+          <option value="1920x1080">Quer &middot; 1920&times;1080</option>
+          <option value="1080x1080">Quadrat &middot; 1080&times;1080</option>
+          <option value="1080x1920">Hoch &middot; 1080&times;1920 (Reel/Shorts)</option>
+        </select>
+      </label>
+      <label>Bild einpassen
+        <select id="clipFit">
+          <option value="contain">ganz zeigen (Balken)</option>
+          <option value="cover">formatf&uuml;llend (beschneiden)</option>
+        </select>
+      </label>
+      <label>Bewegung
+        <select id="clipAnim">
+          <option value="auto" selected>automatisch abwechselnd</option>
+          <option value="kb">Ken Burns (Zoom + Schwenk)</option>
+          <option value="zoomin">langsam heranzoomen</option>
+          <option value="zoomout">langsam herauszoomen</option>
+          <option value="panlr">Schwenk links &rarr; rechts</option>
+          <option value="panrl">Schwenk rechts &rarr; links</option>
+          <option value="panud">Schwenk oben &rarr; unten</option>
+          <option value="none">keine (Standbild)</option>
+        </select>
+      </label>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px">
+      <input id="clipAuto" type="checkbox" checked style="width:auto;margin:0">
+      Bilddauer automatisch = Audiol&auml;nge &divide; Bildanzahl
+    </label>
+    <label id="clipSecWrap" hidden>Sekunden pro Bild
+      <input id="clipSec" type="number" min="1" max="30" step="0.5" value="4">
+    </label>
+    <label style="display:flex;align-items:center;gap:8px">
+      <input id="clipForceMp4" type="checkbox" checked style="width:auto;margin:0">
+      Immer MP4 &ndash; nimmt der Browser nur WebM auf, danach per ffmpeg umwandeln
+      (Ordner <code>ffmpeg/</code> n&ouml;tig; Core l&auml;dt einmalig ~32&nbsp;MB vom CDN)
+    </label>
+    <div class="btns">
+      <button id="clipMake" class="primary">&#127916; MP4 erstellen</button>
+    </div>
+    <progress id="clipProg" value="0" max="1" hidden></progress>
+    <div id="clipStatus" class="status"></div>
+    <video id="clipPreview" controls playsinline hidden
+      style="width:100%;margin-top:12px;border-radius:9px;background:#000"></video>
+    <canvas id="clipCanvas" hidden></canvas>
+  </section>
+
+  <details class="card">
+    <summary>Hinweise zur Sprachsynthese</summary>
+    <ul>
+      <li><strong>Zwei Engines:</strong> <em>Piper</em> l&auml;uft komplett im Browser (schnell,
+        offline). <em>XTTS-v2</em> klingt nat&uuml;rlicher/emotionaler, l&auml;uft aber
+        <strong>nicht</strong> im Browser &ndash; daf&uuml;r den beiliegenden
+        <code>xtts_server.py</code> starten: <code>pip install coqui-tts</code>, dann
+        <code>python3 xtts_server.py</code> (l&auml;dt einmalig ~1,8&nbsp;GB Modell, PyTorch n&ouml;tig).
+        In der Seite Engine <em>XTTS-v2</em> w&auml;hlen, Server-URL pr&uuml;fen, <em>Verbinden</em>.
+        Ohne GPU ist XTTS deutlich langsamer als Echtzeit.</li>
+      <li>XTTS-Stimmen: die ~58 mitgelieferten Studio-Sprecher, oder eigene 6&ndash;20&nbsp;s-WAVs
+        im Ordner <code>voices/</code> neben dem Server (Dateiname = Stimmenname). Emotion/Ausdruck
+        wirken bei XTTS auf <code>temperature</code> und Sprechtempo; <em>Tonh&ouml;he</em>,
+        Wortend-Schnitt, Pausen und MP3/WAV-Export gelten f&uuml;r beide Engines.</li>
+      <li>Das Piper-Modell <code>de_DE-mls-medium.onnx</code> (+ <code>.onnx.json</code>) wird lokal
+        aus diesem Verzeichnis geladen. Fehlt es, wird von HuggingFace nachgeladen (~77&nbsp;MB, einmalig).</li>
+      <li>Beim ersten Start kommen Phonetik-Daten (~18&nbsp;MB) und die ONNX-WASM-Laufzeit noch
+        vom CDN (jsdelivr) &ndash; daf&uuml;r einmalig Internet n&ouml;tig. Danach l&auml;uft alles aus dem Browser-Cache.</li>
+      <li>Das Modell <code>mls/medium</code> ist mehrsprecherf&auml;hig: 236 Stimmen, w&auml;hlbar
+        &uuml;ber die beiden Auswahllisten (Label <code>MLS&nbsp;&lt;id&gt;</code> = originale Sprecher-ID).</li>
+      <li>Muss &uuml;ber <code>http://localhost</code> (oder https) laufen &ndash; nicht per Doppelklick
+        als <code>file://</code>.</li>
+      <li><strong>Schneller:</strong> Mit <code>python3 serve.py 8000</code> (statt <code>http.server</code>)
+        setzt der Server COOP/COEP &ndash; dann rechnet WASM <strong>mehrthreadig</strong> (~2&ndash;4&times;).
+        Zus&auml;tzlich l&auml;sst sich <strong>WebGPU</strong> aktivieren (Kontrollk&auml;stchen oben), was auf
+        vielen GPUs nochmals deutlich schneller ist; nicht unterst&uuml;tzte Operatoren fallen automatisch
+        auf WASM zur&uuml;ck. Der aktive Modus steht nach dem ersten Start im Protokoll.</li>
+      <li>Ohne geladene Synthese-Bibliotheken spielt die Seite ersatzweise mit der Browser-Stimme
+        (Web&nbsp;Speech) ab; MP3-/WAV-Export braucht Piper.</li>
+      <li><strong>Emotion &amp; Variation:</strong> Der Schalter <em>Emotionalit&auml;t</em> schaltet
+        das Ganze ab (flache Modell-Defaults, keine Tags, keine Zufallsvariation) oder an. Bei „an":
+        Regler <em>Ausdruck</em> hebt <code>noise_scale</code>/<code>noise_w</code> an (das MLS-Modell
+        ist ab Werk sehr flach) &ndash; mehr Melodie/Betonung, ganz rechts gelegentlich unsauber.
+        Pro Zeile eine Emotion in Klammern hinter dem Namen: <code>Schwurbel (empört):</code>,
+        <code>Schleumel (nachdenklich):</code>. &bdquo;Emotion automatisch&hellip;&ldquo; leitet sie
+        sonst aus <code>! ? &hellip;</code> und Gro&szlig;schreibung ab. Jede Zeile bekommt zus&auml;tzlich
+        einen kleinen Zufalls-Versatz. Der Dialog-Generator setzt die Tags selbst &ndash; mehrfach
+        &bdquo;Dialog vorschlagen&ldquo; dr&uuml;cken. <em>Tonh&ouml;he</em> je Sprecher bleibt auch
+        bei ausgeschalteter Emotionalit&auml;t aktiv.</li>
+      <li><strong>Sprechphasen je Person</strong> gibt vor, wie viele Redebeitr&auml;ge jede Figur
+        bekommt (2&ndash;5, Startwert 2 &rarr; 4 Zeilen). Strikt abwechselnd, Aufbau von Er&ouml;ffnung
+        bis vers&ouml;hnlichem Schluss.</li>
+      <li><strong>Tonh&ouml;he</strong> je Sprecher verschiebt Grundton und Klangfarbe
+        (Resampling, dauerkompensiert) &ndash; so klingen Schleumel und Schwurbel deutlich
+        unterschiedlich, auch bei &auml;hnlicher Stimme. Ab Werk +2 / &minus;4.</li>
+      <li>&bdquo;Wortenden sauber abschneiden&ldquo; entfernt Fast-Stille am Phrasenende + kurzer
+        Ausblendbogen &ndash; gegen Rauschfahnen. &bdquo;Phantom-Silben entfernen&ldquo; schneidet
+        zus&auml;tzlich eine kurze, leise Lautblase, die nach einer echten Pause am Satzende h&auml;ngt
+        (Piper-Halluzination). Zusammen mit der Interpunktions-Gel&auml;ttung verschwinden die
+        &bdquo;erfundenen Vokabeln&ldquo; am Ende. Frisst es mal ein echtes kurzes Schlusswort:
+        &bdquo;Phantom-Silben&ldquo; abschalten.</li>
+      <li>Regler <em>Sprechpausen</em> steuert die Stille zwischen S&auml;tzen; der Sprecherwechsel
+        bekommt automatisch 0,3&nbsp;s mehr.</li>
+      <li><strong>Pausen-Kommando</strong> im Dialogtext: <code>[500ms]</code>, <code>[1,2s]</code>,
+        <code>[pause 750]</code> oder <code>[800]</code> (ohne Einheit = Millisekunden, 0&ndash;10&nbsp;s).
+        Mitten im Satz f&uuml;gt es dort eine Stille ein; als eigener Absatz ersetzt es an dieser
+        Stelle die automatische Sprecherpause. Gilt f&uuml;r Piper und XTTS.</li>
+      <li>Bezugsquelle der Stimmen: <code>rhasspy/piper-voices</code>, Pfad
+        <code>/de/de_DE/mls/medium/</code>.</li>
+      <li><strong>Zum Hochladen:</strong> <code>schleumel-schwurbel.html</code> und der Ordner
+        <code>ffmpeg/</code> (2&nbsp;Dateien, ~8&nbsp;KB, f&uuml;r die WebM&rarr;MP4-Umwandlung).
+        Piper-Modell optional daneben, sonst wird es von HuggingFace geladen. Der ffmpeg-Core
+        (~32&nbsp;MB) kommt vom CDN und braucht kein COOP/COEP.</li>
+    </ul>
+  </details>
+</main>
+
+<script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.webgpu.min.js" onerror="window.__ortFail=1"></script>
+<script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.js" onerror="window.__phonFail=1"></script>
+<script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@breezystack/lamejs@1.2.7/dist/lamejs.iife.js" onerror="window.__lameFail=1"></script>
+<script src="ffmpeg/ffmpeg.js" onerror="window.__ffFail=1"></script>
+<script type="module">
+"use strict";
+
+/* ----------------------------------------------------------------------------
+   Endpunkte
+---------------------------------------------------------------------------- */
+/* Modell liegt lokal neben dieser Datei (de_DE-mls-medium.onnx + .onnx.json).
+   Fällt auf HuggingFace zurück, falls lokal nicht vorhanden. */
+const MODEL_BASE = "./de_DE-mls-medium";
+const MODEL_FALLBACK = "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/mls/medium/de_DE-mls-medium";
+const ORT_WASM_BASE = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/";
+const PHON_WASM = "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.wasm";
+const PHON_DATA = "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.data";
+const CACHE_NAME = "schleumel-schwurbel-piper-v1";
+const NUM_SPEAKERS = 236;
+/* Pausen kommen aus dem Regler #gap: Satzpause = Reglerwert,
+   Sprecherwechsel = Reglerwert + 0,3 s (mind. 0,4 s). */
+const gapSentence = () => +gapEl.value;
+const gapTurn = () => Math.max(0.40, +gapEl.value + 0.30);
+
+/* ----------------------------------------------------------------------------
+   Dialog-Generator (offline, vorlagenbasiert)
+   Rollen: "pro" = Thema wird untersch&auml;tzt / verteidigt
+           "contra" = Thema wird &uuml;bersch&auml;tzt / kritisiert
+---------------------------------------------------------------------------- */
+const POOLS = {
+  open_pro: [
+    "Ich mache es kurz: {T} wird v&ouml;llig untersch&auml;tzt. Wer ehrlich hinschaut, sieht den Nutzen sofort.",
+    "Meine These lautet: {T} verdient deutlich mehr Zuspruch, als es bekommt.",
+    "Man kann zu {T} stehen, wie man will &ndash; die Vorteile lassen sich schwer wegdiskutieren.",
+    "Fangen wir beim Naheliegenden an: Ohne {T} st&uuml;nden wir heute schlechter da.",
+    "Ich bin &uuml;berzeugt, dass {T} zu Unrecht in Verruf geraten ist.",
+    "F&uuml;r mich ist {T} eine der besseren Ideen der letzten Jahre."
+  ],
+  open_contra: [
+    "Da widerspreche ich sofort: {T} wird ma&szlig;los &uuml;bersch&auml;tzt.",
+    "Ich sehe {T} deutlich n&uuml;chterner. Der Hype tr&auml;gt nicht weit.",
+    "Ehrlich gesagt halte ich {T} f&uuml;r &uuml;berbewertet.",
+    "Mein Ausgangspunkt ist Skepsis: Bei {T} klaffen Anspruch und Wirklichkeit weit auseinander.",
+    "Ich fange mit dem Einwand an: {T} kostet uns am Ende mehr, als es einbringt.",
+    "Beginnen wir kritisch: {T} l&ouml;st kaum ein Problem, das wir ohne es nicht auch h&auml;tten."
+  ],
+  counter_pro: [
+    "Skepsis in Ehren, aber du wirfst Einzelf&auml;lle und Regel durcheinander. {T} bew&auml;hrt sich dort, wo man es ernst nimmt.",
+    "Das ist mir zu pauschal. Dass {T} nicht perfekt ist, macht es nicht &uuml;berfl&uuml;ssig.",
+    "Du beschreibst die Schw&auml;chen von {T} und nennst das ein Urteil. Das &uuml;berzeugt mich nicht.",
+    "Verstehe ich, aber deine Kritik trifft die Umsetzung, nicht {T} selbst."
+  ],
+  counter_contra: [
+    "Das klingt gut, greift aber zu kurz. Du blendest die Kosten von {T} komplett aus.",
+    "Sch&ouml;ner Auftakt, nur leider einseitig. F&uuml;r jeden Vorteil bei {T} nenne ich dir einen Preis daf&uuml;r.",
+    "Da machst du es dir zu leicht. {T} funktioniert in der Theorie, selten im Alltag.",
+    "Im Ton bin ich bei dir, in der Sache nicht. {T} wirkt nur deshalb so stark, weil niemand die Nachteile mitz&auml;hlt."
+  ],
+  rebut: [
+    "Schau auf die Ergebnisse: Wo {T} ernsthaft eingesetzt wird, sind sie messbar besser.",
+    "Das ist ein Zirkelschluss &ndash; du setzt voraus, was du erst beweisen m&uuml;sstest.",
+    "Du verwechselst Korrelation mit Kausalit&auml;t. Nicht {T} ist das Problem, sondern der Umgang damit.",
+    "Nenn mir einen konkreten Fall, in dem {T} wirklich geschadet hat, ohne dass andere Fehler im Spiel waren.",
+    "In der Praxis sehe ich das Gegenteil von dem, was du behauptest.",
+    "Selbst dein eigenes Beispiel spricht bei genauem Hinsehen f&uuml;r meine Seite.",
+    "Du nennst Ausnahmen und tust so, als w&auml;ren es Regeln."
+  ],
+  reframe: [
+    "Ich glaube, wir reden aneinander vorbei. Die Frage ist nicht ob {T}, sondern unter welchen Bedingungen.",
+    "Vielleicht sollten wir {T} nicht pauschal bewerten, sondern die F&auml;lle trennen.",
+    "Der eigentliche Streitpunkt ist doch: Wer tr&auml;gt die Kosten von {T}, und wer hat den Nutzen?",
+    "Drehen wir es um &ndash; was w&auml;re die Alternative zu {T}, und w&auml;re die wirklich besser?"
+  ],
+  concede: [
+    "Gut, einen Punkt gebe ich dir: Ganz ohne Risiko ist {T} nicht.",
+    "Zugegeben, dein Einwand zu den Nebenwirkungen von {T} sitzt.",
+    "Fair &ndash; so eindeutig, wie ich es gesagt habe, ist es nicht.",
+    "Da ist was dran. Ich habe die Schattenseiten von {T} zu schnell abgetan."
+  ],
+  close_pro: [
+    "Trotzdem bleibe ich dabei: Unterm Strich spricht mehr f&uuml;r {T} als dagegen.",
+    "F&uuml;r mich &uuml;berwiegt klar der Nutzen. {T} hat sich verdient, ernst genommen zu werden.",
+    "Einigen wir uns darauf: {T} ist kein Wundermittel, aber ein Gewinn."
+  ],
+  close_contra: [
+    "F&uuml;r mich &uuml;berwiegt am Ende die Skepsis. {T} muss sich erst noch beweisen.",
+    "Ich nehme mit: Wir brauchen bessere Belege, bevor wir {T} feiern.",
+    "Bleiben wir realistisch &ndash; {T} sollte man nicht erzwingen, nur weil es gerade gut klingt."
+  ]
+};
+
+function poolFor(phase, stance){
+  if (phase === "open")    return POOLS[stance === "pro" ? "open_pro" : "open_contra"];
+  if (phase === "counter") return POOLS[stance === "pro" ? "counter_pro" : "counter_contra"];
+  if (phase === "close")   return POOLS[stance === "pro" ? "close_pro" : "close_contra"];
+  return POOLS[phase];
+}
+function phaseSeq(n, firstKey){
+  if (n <= 2) return [firstKey, "close"];
+  return [firstKey, ...["rebut","reframe","concede"].slice(0, n - 2), "close"];
+}
+function pickUnused(pool, used){
+  const free = pool.filter(s => !used.has(s));
+  const s = (free.length ? free : pool)[Math.floor(Math.random() * (free.length ? free.length : pool.length))];
+  used.add(s);
+  return s;
+}
+function emoForPhase(phase, stance){
+  const p = arr => arr[Math.floor(Math.random() * arr.length)];
+  switch (phase){
+    case "open":    return p(["", "", "ruhig", "nachdenklich"]);
+    case "counter": return p(["skeptisch", "spöttisch", "empört"]);
+    case "rebut":   return p(["empört", "energisch", "skeptisch", "spöttisch"]);
+    case "reframe": return p(["nachdenklich", "ruhig"]);
+    case "concede": return p(["resigniert", "ruhig", "nachdenklich"]);
+    case "close":   return stance === "pro" ? p(["energisch", "ruhig"]) : p(["nachdenklich", "resigniert", "ruhig"]);
+    default:        return "";
+  }
+}
+function lineFor(name, phase, stance, used, T, withEmo){
+  const emo = withEmo ? emoForPhase(phase, stance) : "";
+  const txt = pickUnused(poolFor(phase, stance), used).replace(/\{T\}/g, T);
+  return `${name}${emo ? ` (${emo})` : ""}: ${txt}`;
+}
+function generateDialogue(topic, nameStart, nameOther, nPhases){
+  const T = topic.trim();
+  const withEmo = emoEnabled();
+  const startPro = Math.random() < 0.5;
+  const s1 = { name: nameStart, stance: startPro ? "pro" : "contra" };
+  const s2 = { name: nameOther, stance: startPro ? "contra" : "pro" };
+  const n1 = Math.min(5, Math.max(2, Math.round(nPhases) || 2));   // vom Nutzer vorgegeben, gleich für beide
+  const n2 = n1;
+  const seq1 = phaseSeq(n1, "open");
+  const seq2 = phaseSeq(n2, "counter");
+  const used = new Set();
+  const lines = [];
+  let i1 = 0, i2 = 0;
+  for (let k = 0; k < n1 + n2; k++){
+    const wantS1 = (k % 2 === 0);
+    const s = (wantS1 && i1 < n1) || i2 >= n2 ? s1 : s2;
+    if (s === s1) lines.push(lineFor(s1.name, seq1[i1++], s1.stance, used, T, withEmo));
+    else          lines.push(lineFor(s2.name, seq2[i2++], s2.stance, used, T, withEmo));
+  }
+  return lines.join("\n\n");
+}
+
+/* ----------------------------------------------------------------------------
+   DOM
+---------------------------------------------------------------------------- */
+const $ = s => document.querySelector(s);
+const topicEl = $("#topic"), nameAEl = $("#nameA"), nameBEl = $("#nameB");
+const voiceAEl = $("#voiceA"), voiceBEl = $("#voiceB"), tempoEl = $("#tempo");
+const gpuEl = $("#gpu"), accelEl = $("#accel"), trimEl = $("#trim");
+const phantomEl = $("#phantom"), gapEl = $("#gap"), gapLblEl = $("#gapLbl");
+const exprEl = $("#expr"), exprLEl = $("#exprL"), autoemoEl = $("#autoemo");
+const emoOnEl = $("#emoOn"), phasesEl = $("#phases");
+const pitchAEl = $("#pitchA"), pitchBEl = $("#pitchB"), pitchALEl = $("#pitchAL"), pitchBLEl = $("#pitchBL");
+const engineEl = $("#engine"), piperVoicesEl = $("#piperVoices"), xttsPanelEl = $("#xttsPanel");
+const xttsUrlEl = $("#xttsUrl"), xttsCheckBtn = $("#xttsCheck"), xttsStatusEl = $("#xttsStatus");
+const xVoiceAEl = $("#xVoiceA"), xVoiceBEl = $("#xVoiceB"), xLangEl = $("#xLang");
+const emoEnabled = () => emoOnEl.checked;
+const engine = () => engineEl.value;
+let xttsInfo = { connected: false, speakers: [], languages: [] };
+let busy = false;
+function updateEngineUI(){
+  const xt = engine() === "xtts";
+  piperVoicesEl.hidden = xt;
+  xttsPanelEl.hidden = !xt;
+  if (typeof refreshSynthButtons === "function") refreshSynthButtons();
+}
+function updateEmoEnabled(){
+  const on = emoOnEl.checked;
+  exprEl.disabled = !on;
+  autoemoEl.disabled = !on;
+  exprEl.closest("label").style.opacity = on ? "" : ".5";
+  autoemoEl.closest("label").style.opacity = on ? "" : ".5";
+}
+function updateGapLabel(){
+  gapLblEl.textContent = `Satz ${(+gapEl.value).toLocaleString("de-DE",{minimumFractionDigits:2})} s · ` +
+                         `Sprecherwechsel ${gapTurn().toLocaleString("de-DE",{minimumFractionDigits:2})} s`;
+}
+function updateExprLabel(){
+  const v = +exprEl.value;
+  exprLEl.textContent = v < 0.25 ? "ruhig / flach" : v < 0.5 ? "zurückhaltend"
+    : v < 0.7 ? "natürlich" : v < 0.88 ? "expressiv" : "sehr expressiv (kann wackeln)";
+}
+function updatePitchLabels(){
+  pitchALEl.textContent = (pitchAEl.value > 0 ? "+" : "") + pitchAEl.value;
+  pitchBLEl.textContent = (pitchBEl.value > 0 ? "+" : "") + pitchBEl.value;
+}
+gapEl.addEventListener("input", updateGapLabel);
+exprEl.addEventListener("input", updateExprLabel);
+pitchAEl.addEventListener("input", updatePitchLabels);
+pitchBEl.addEventListener("input", updatePitchLabels);
+emoOnEl.addEventListener("change", updateEmoEnabled);
+engineEl.addEventListener("change", () => { updateEngineUI(); lastRender = null;
+  if (engine() === "xtts" && !xttsInfo.connected) xttsConnect(); });
+xttsCheckBtn.addEventListener("click", () => xttsConnect());
+updateGapLabel(); updateExprLabel(); updatePitchLabels(); updateEmoEnabled();
+const scriptEl = $("#script"), progEl = $("#prog"), statusEl = $("#status"), logEl = $("#log");
+const playBtn = $("#play"), stopBtn = $("#stop"), mp3Btn = $("#mp3"), wavBtn = $("#wav"), genBtn = $("#gen");
+
+const decode = (() => { const t = document.createElement("textarea");
+  return html => { t.innerHTML = html; return t.value; }; })();
+
+function status(t){ statusEl.textContent = t || ""; }
+function log(t){ logEl.textContent += (logEl.textContent ? "\n" : "") + t; logEl.scrollTop = logEl.scrollHeight; }
+function setProg(v, show){ progEl.hidden = !show && v == null; if (v != null) progEl.value = v; }
+
+/* Stimmenlisten f&uuml;llen (236 Sprecher) */
+for (let i = 0; i < NUM_SPEAKERS; i++){
+  for (const sel of [voiceAEl, voiceBEl]){
+    const o = document.createElement("option");
+    o.value = String(i);
+    o.textContent = `Stimme ${String(i + 1).padStart(3, "0")}`;
+    sel.appendChild(o);
+  }
+}
+voiceAEl.value = "0";
+voiceBEl.value = "31";
+
+/* Namen -> Labels/Radios live */
+function syncNames(){
+  const a = nameAEl.value.trim() || "Schleumel";
+  const b = nameBEl.value.trim() || "Schwurbel";
+  $("#starterA").textContent = a; $("#starterB").textContent = b;
+  for (const id of ["voiceLabelA", "xVoiceLabelA", "pitchNameA"]) $("#" + id).textContent = a;
+  for (const id of ["voiceLabelB", "xVoiceLabelB", "pitchNameB"]) $("#" + id).textContent = b;
+}
+nameAEl.addEventListener("input", syncNames);
+nameBEl.addEventListener("input", syncNames);
+syncNames();
+
+if (location.protocol === "file:") $("#fileWarn").hidden = false;
+
+/* Beschleunigungs-Status anzeigen */
+(function showAccel(){
+  const iso = self.crossOriginIsolated === true;
+  const cores = navigator.hardwareConcurrency || "?";
+  if (!navigator.gpu){ gpuEl.checked = false; gpuEl.disabled = true; }
+  accelEl.textContent =
+    (iso ? `Multithreading aktiv: bis ${Math.min(8, cores === "?" ? 4 : cores)} Threads (${cores} Kerne). `
+         : `Einzelthread. Für Multithreading die Seite über serve.py starten (COOP/COEP). `) +
+    (navigator.gpu ? "WebGPU verfügbar." : "Kein WebGPU in diesem Browser.");
+})();
+
+/* ----------------------------------------------------------------------------
+   Modell-Konfiguration (klein) vorab laden
+---------------------------------------------------------------------------- */
+let cfg = {
+  audio:{ sample_rate:22050 },
+  inference:{ noise_scale:0.333, length_scale:1.0, noise_w:0.333 },
+  espeak:{ voice:"de" },
+  num_speakers:NUM_SPEAKERS,
+  speaker_id_map:null
+};
+let MODEL_URL = MODEL_BASE;   // wird auf Fallback umgestellt, falls lokal nicht da
+(async () => {
+  for (const base of [MODEL_BASE, MODEL_FALLBACK]){
+    try{
+      const r = await fetch(base + ".onnx.json");
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json();
+      cfg = Object.assign(cfg, j);
+      MODEL_URL = base;
+      if (j.speaker_id_map) relabelVoices(j.speaker_id_map);
+      log(`Modell-Konfiguration geladen: ${base === MODEL_BASE ? "lokal" : "HuggingFace"}, ` +
+          `${j.num_speakers || NUM_SPEAKERS} Stimmen.`);
+      return;
+    }catch(e){ /* nächste Quelle */ }
+  }
+  log("Hinweis: Modell-Konfiguration noch nicht abrufbar – Stimmen bleiben nummeriert.");
+})();
+function relabelVoices(map){
+  const rev = {};
+  for (const [k, v] of Object.entries(map)) rev[v] = k;
+  for (const sel of [voiceAEl, voiceBEl]){
+    for (const opt of sel.options){
+      const i = +opt.value;
+      opt.textContent = `Stimme ${String(i + 1).padStart(3, "0")}` +
+        (rev[i] !== undefined ? ` · MLS ${rev[i]}` : "");
+    }
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   Netz-/Bibliotheks-Check
+---------------------------------------------------------------------------- */
+function piperAvailable(){ return !window.__ortFail && !window.__phonFail && window.ort && window.createPiperPhonemize; }
+/* Kann die aktuell gewählte Engine echtes PCM liefern? (dann auch MP3/WAV) */
+function synthEngineReady(){ return engine() === "xtts" ? xttsInfo.connected : piperAvailable(); }
+function refreshSynthButtons(){
+  const ready = synthEngineReady();
+  mp3Btn.disabled = !ready || busy;
+  wavBtn.disabled = !ready || busy;
+}
+updateEngineUI();   // jetzt sind alle Buttons/Refs vorhanden
+if (!piperAvailable()){
+  const w = $("#netWarn"); w.hidden = false;
+  w.innerHTML = "<strong>Piper-Bibliotheken nicht geladen.</strong> Mit Engine „Piper“ spielt die Seite " +
+    "ersatzweise mit der Browser-Stimme (Web&nbsp;Speech); MP3-/WAV-Export braucht dann XTTS-v2 " +
+    "oder Piper &uuml;ber <code>http://localhost</code> mit Internet.";
+  mp3Btn.disabled = true; wavBtn.disabled = true;
+}
+
+/* ----------------------------------------------------------------------------
+   Cache-Helfer
+---------------------------------------------------------------------------- */
+async function cachedFetch(url){
+  try{
+    const cache = await caches.open(CACHE_NAME);
+    const hit = await cache.match(url);
+    if (hit) return hit;
+    const resp = await fetch(url);
+    if (resp.ok) await cache.put(url, resp.clone());
+    return resp;
+  }catch(e){
+    return fetch(url);
+  }
+}
+async function cachedArrayBuffer(url, onProgress){
+  let cache = null;
+  try{ cache = await caches.open(CACHE_NAME); }catch(e){}
+  if (cache){
+    const hit = await cache.match(url);
+    if (hit) return await hit.arrayBuffer();
+  }
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error("Download fehlgeschlagen (" + resp.status + "): " + url);
+  const total = +resp.headers.get("content-length") || 0;
+  if (!resp.body || !resp.body.getReader){
+    const buf = await resp.arrayBuffer();
+    if (cache) try{ await cache.put(url, new Response(buf)); }catch(e){}
+    return buf;
+  }
+  const reader = resp.body.getReader();
+  const chunks = []; let loaded = 0;
+  for(;;){
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); loaded += value.length;
+    if (onProgress) onProgress(total ? loaded / total : null, loaded, total);
+  }
+  const out = new Uint8Array(loaded); let off = 0;
+  for (const c of chunks){ out.set(c, off); off += c.length; }
+  if (cache) try{ await cache.put(url, new Response(out)); }catch(e){}
+  return out.buffer;
+}
+
+/* ----------------------------------------------------------------------------
+   Piper: Phonetik + ONNX-Inferenz
+---------------------------------------------------------------------------- */
+let ortSession = null;
+
+let activeMode = "";
+
+async function ensureModel(){
+  if (!piperAvailable()) throw new Error("Piper-Bibliotheken nicht verfügbar.");
+  if (ortSession) return;
+  const isolated = self.crossOriginIsolated === true;   // COOP/COEP -> SharedArrayBuffer -> Threads
+  const threads = isolated ? Math.max(2, Math.min(8, navigator.hardwareConcurrency || 4)) : 1;
+  ort.env.wasm.numThreads = threads;
+  ort.env.wasm.simd = true;
+  ort.env.wasm.wasmPaths = ORT_WASM_BASE;
+  ort.env.logLevel = "error";
+  const wantGPU = gpuEl.checked && !!navigator.gpu;
+
+  setProg(0, true);
+  const localModel = MODEL_URL === MODEL_BASE;
+  status(localModel ? "Lade Sprachmodell (lokal) …" : "Lade Sprachmodell von HuggingFace (einmalig ~77 MB) …");
+  const buf = await cachedArrayBuffer(MODEL_URL + ".onnx", (frac, loaded, total) => {
+    setProg(frac == null ? 0 : frac, true);
+    if (total) status(`Lade Sprachmodell … ${(loaded/1048576).toFixed(1)} / ${(total/1048576).toFixed(1)} MB`);
+  });
+
+  status("Initialisiere Modell …");
+  try{
+    ortSession = await ort.InferenceSession.create(buf, { executionProviders: wantGPU ? ["webgpu","wasm"] : ["wasm"] });
+    activeMode = wantGPU ? "WebGPU (+ WASM-Fallback pro Operator)"
+                         : (isolated ? `WASM, ${threads} Threads, SIMD` : "WASM, 1 Thread, SIMD");
+  }catch(e){
+    if (wantGPU){
+      log("WebGPU nicht nutzbar (" + (e.message || e) + ") – wechsle auf WASM.");
+      ortSession = await ort.InferenceSession.create(buf, { executionProviders:["wasm"] });
+      activeMode = isolated ? `WASM, ${threads} Threads, SIMD` : "WASM, 1 Thread, SIMD";
+    } else throw e;
+  }
+
+  try{
+    const j = await (await cachedFetch(MODEL_URL + ".onnx.json")).json();
+    cfg = Object.assign(cfg, j);
+    if (j.speaker_id_map) relabelVoices(j.speaker_id_map);
+  }catch(e){}
+  setProg(null, false);
+  status("Modell bereit – " + activeMode + ".");
+  log("ONNX-Session: " + activeMode +
+      (!isolated && !wantGPU ? "  |  Für Multithreading die Seite über serve.py (COOP/COEP) starten." : ""));
+}
+
+/* Text -> Liste von phoneme_id-Arrays (ein Array je Satz) */
+async function phonemize(text){
+  const idsList = [];
+  const factory = window.createPiperPhonemize;
+  const mod = await Promise.resolve(factory({
+    print: line => {
+      try{ const o = JSON.parse(line); if (o && o.phoneme_ids) idsList.push(o.phoneme_ids); }
+      catch(e){ /* Nicht-JSON-Zeile ignorieren */ }
+    },
+    printErr: () => {},
+    locateFile: p => p.endsWith(".wasm") ? PHON_WASM : p.endsWith(".data") ? PHON_DATA : p
+  }));
+  if (mod && mod.ready && typeof mod.ready.then === "function") await mod.ready;
+  mod.callMain(["-l", cfg.espeak.voice, "--input",
+    JSON.stringify([{ text: text.trim() }]), "--espeak_data", "/espeak-ng-data"]);
+  return idsList;
+}
+
+function concatF32(parts){
+  let len = 0; for (const p of parts) len += p.length;
+  const out = new Float32Array(len); let off = 0;
+  for (const p of parts){ out.set(p, off); off += p.length; }
+  return out;
+}
+
+/* Interpunktion glätten, damit espeak/Piper sauber "zumacht" und keine
+   Phantom-Silbe an das letzte Wort hängt. */
+function normalizeForTTS(t){
+  let s = String(t).replace(/\s+/g, " ").trim();
+  s = s.replace(/…/g, ".");
+  s = s.replace(/[\s"„“”»«]+$/g, "");            // schließende Anführungszeichen / Leerraum
+  s = s.replace(/[–—-]+$/g, "").trim();          // Gedankenstrich am Ende weg
+  s = s.replace(/\s*[:;]\s*$/g, ".");
+  s = s.replace(/([.!?])[.!?\s]*$/g, "$1");      // ".!?"-Ketten auf ein Zeichen kürzen
+  if (!/[.!?]$/.test(s)) s += ".";
+  return s;
+}
+
+/* Fenster-RMS über das ganze Signal (10-ms-Raster). */
+function windowEnergy(pcm, win){
+  const n = Math.floor(pcm.length / win);
+  const e = new Float32Array(n);
+  for (let w = 0; w < n; w++){
+    let s = 0; const b = w * win;
+    for (let j = 0; j < win; j++){ const v = pcm[b + j]; s += v * v; }
+    e[w] = Math.sqrt(s / win);
+  }
+  return e;
+}
+
+/* Fast-Stille an den Rändern kappen, Phantom-Silben am Satzende entfernen,
+   kurze Fades gegen Klicks/Rauschfahnen. */
+function cleanEdges(pcm, sr){
+  if (pcm.length < sr * 0.05) return pcm;
+  const wlen = 0.01;                                   // 10-ms-Fenster
+  const win = Math.max(1, Math.round(sr * wlen));
+  const floor = 0.006;                                 // ~ -44 dBFS
+  const e = windowEnergy(pcm, win);
+  const nW = e.length;
+  const toW = sec => Math.round(sec / wlen);
+  const mean = (a, b) => { let s = 0, c = 0; for (let w = a; w < b; w++){ s += e[w]; c++; } return c ? s / c : 0; };
+
+  let startW = 0, endW = nW;
+
+  if (trimEl && trimEl.checked){
+    while (startW < nW && e[startW] <= floor) startW++;
+    while (endW > startW && e[endW - 1] <= floor) endW--;
+  }
+
+  if (phantomEl && phantomEl.checked){
+    const maxBlob = toW(0.17);       // Phantom-Silbe: sehr kurz (<170 ms)
+    const minGap  = toW(0.05);       // echte Stille davor (>=50 ms)
+    const minBody = toW(0.20);       // davor muss echter Inhalt stehen
+    for (let guard = 0; guard < 5; guard++){
+      let runStart = endW;
+      while (runStart > startW && e[runStart - 1] > floor) runStart--;
+      const runLen = endW - runStart;
+      if (runLen === 0 || runLen > maxBlob) break;
+      let gap = 0;
+      while (runStart - 1 - gap > startW && e[runStart - 1 - gap] <= floor) gap++;
+      if (gap < minGap) break;
+      const bodyEnd = runStart - gap;
+      let bodyVoiced = 0;
+      for (let w = startW; w < bodyEnd; w++) if (e[w] > floor) bodyVoiced++;
+      if (bodyVoiced < minBody) break;
+      // Phantom-Silben sind meist deutlich leiser als der Satzkörper
+      if (mean(runStart, endW) > 0.6 * mean(startW, bodyEnd)) break;
+      endW = bodyEnd;
+      while (endW > startW && e[endW - 1] <= floor) endW--;
+    }
+  }
+
+  let start = (trimEl && trimEl.checked) ? Math.max(0, startW * win - Math.round(sr * 0.015)) : 0;
+  let end = Math.min(pcm.length, endW * win + Math.round(sr * 0.02));  // 20 ms Luft
+  if (end - start < sr * 0.03){ start = 0; end = pcm.length; }         // Sicherheitsnetz
+
+  const out = pcm.slice(start, end);
+  const hf = Math.min(out.length >> 1, Math.round(sr * 0.006));        // 6 ms Fade-in
+  const tf = Math.min(out.length >> 1, Math.round(sr * 0.024));        // 24 ms Fade-out
+  for (let i = 0; i < hf; i++) out[i] *= i / hf;
+  for (let i = 0; i < tf; i++) out[out.length - 1 - i] *= i / tf;
+  return out;
+}
+
+/* ---------- Emotion / Ausdruck ---------- */
+const lerp  = (a, b, t) => a + (b - a) * t;
+const clamp = (x, lo, hi) => x < lo ? lo : x > hi ? hi : x;
+
+/* Multiplikatoren auf noise_scale / length_scale / noise_w + Lautstärke. */
+const EMOTIONS = {
+  neutral:      { ns:1.00, ls:1.00, nw:1.00, gain:1.00 },
+  ruhig:        { ns:0.82, ls:1.12, nw:0.95, gain:0.94 },
+  nachdenklich: { ns:0.90, ls:1.20, nw:1.12, gain:0.92 },
+  skeptisch:    { ns:1.06, ls:1.03, nw:1.07, gain:1.00 },
+  "spöttisch":  { ns:1.16, ls:1.06, nw:1.20, gain:1.00 },
+  "empört":     { ns:1.34, ls:0.90, nw:1.10, gain:1.09 },
+  energisch:    { ns:1.22, ls:0.87, nw:1.02, gain:1.07 },
+  resigniert:   { ns:0.78, ls:1.22, nw:1.05, gain:0.86 }
+};
+const EMO_ALIAS = {
+  wuetend:"empört", "wütend":"empört", zornig:"empört", empoert:"empört", sauer:"empört",
+  ironisch:"spöttisch", sarkastisch:"spöttisch", spoettisch:"spöttisch", hämisch:"spöttisch",
+  "müde":"resigniert", muede:"resigniert", ergeben:"resigniert",
+  laut:"energisch", aufgeregt:"energisch", bestimmt:"energisch", angriffslustig:"energisch",
+  leise:"ruhig", gelassen:"ruhig", sanft:"ruhig", besonnen:"ruhig",
+  "grüblerisch":"nachdenklich", gruebelnd:"nachdenklich", zweifelnd:"skeptisch",
+  sachlich:"neutral", neutral:"neutral"
+};
+function normalizeEmo(tag){
+  if (!tag) return null;
+  const t = tag.toLowerCase().trim();
+  return EMOTIONS[t] ? t : (EMO_ALIAS[t] || null);
+}
+function autoEmo(text){
+  const s = text.trim();
+  if (/!\s*\?|\?\s*!/.test(s)) return "empört";
+  if (/!\s*$/.test(s)) return /\b[A-ZÄÖÜ]{3,}\b/.test(s) ? "empört" : "energisch";
+  if (/\?\s*$/.test(s)) return "skeptisch";
+  if (/(…|\.\.\.)\s*$/.test(s)) return "nachdenklich";
+  return "neutral";
+}
+function strHash(s){ let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function jitter(seed, amp){ return 1 + ((strHash(seed) % 1000) / 1000 - 0.5) * 2 * amp; }
+
+/* Linearer Resampler -> Pseudo-Tonhöhe. p>1: höher & kürzer. */
+function resample(pcm, p){
+  if (Math.abs(p - 1) < 1e-3 || pcm.length < 4) return pcm;
+  const outLen = Math.max(1, Math.round(pcm.length / p));
+  const out = new Float32Array(outLen);
+  for (let i = 0; i < outLen; i++){
+    const x = i * p, i0 = Math.floor(x), f = x - i0;
+    const a = pcm[i0] || 0, b = i0 + 1 < pcm.length ? pcm[i0 + 1] : a;
+    out[i] = a + (b - a) * f;
+  }
+  return out;
+}
+
+/* ---------- XTTS-v2 über lokalen Server ---------- */
+async function xttsConnect(){
+  const url = xttsUrlEl.value.replace(/\/+$/, "");
+  xttsStatusEl.textContent = "Verbinde mit " + url + " …";
+  try{
+    const r = await fetch(url + "/health", { mode: "cors" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    xttsInfo = { connected: true, speakers: j.speakers || [], languages: j.languages || ["de"] };
+    fillXttsSelects();
+    xttsStatusEl.textContent = `verbunden · ${xttsInfo.speakers.length} Stimmen · ${j.device || "?"} · Modell ${j.model || "xtts_v2"}`;
+    log("XTTS-Server verbunden: " + url + " (" + (j.device || "?") + ")");
+  }catch(e){
+    xttsInfo.connected = false;
+    xttsStatusEl.textContent = "nicht erreichbar (" + (e.message || e) + "). Server: python3 xtts_server.py";
+    log("XTTS-Verbindung fehlgeschlagen: " + (e.message || e));
+  }
+  lastRender = null;
+  refreshSynthButtons();
+}
+function fillXttsSelects(){
+  for (const sel of [xVoiceAEl, xVoiceBEl]){
+    const keep = sel.value;
+    sel.innerHTML = "";
+    for (const name of xttsInfo.speakers){
+      const o = document.createElement("option");
+      o.value = name; o.textContent = name;
+      sel.appendChild(o);
+    }
+    if (xttsInfo.speakers.includes(keep)) sel.value = keep;
+  }
+  if (xttsInfo.speakers.length >= 2 && !xttsInfo.speakers.includes(xVoiceAEl.value)){
+    xVoiceAEl.value = xttsInfo.speakers[0];
+    xVoiceBEl.value = xttsInfo.speakers[1];
+  }
+  xLangEl.innerHTML = "";
+  for (const l of xttsInfo.languages){
+    const o = document.createElement("option");
+    o.value = l; o.textContent = l;
+    xLangEl.appendChild(o);
+  }
+  if (xttsInfo.languages.includes("de")) xLangEl.value = "de";
+}
+async function xttsEnsure(){
+  if (!xttsInfo.connected) await xttsConnect();
+  if (!xttsInfo.connected) throw new Error("XTTS-Server nicht erreichbar. Bitte „python3 xtts_server.py“ starten und „Verbinden“ drücken.");
+}
+/* WAV (PCM16/PCM32/Float32) -> { pcm:Float32 (mono), sampleRate } */
+function parseWav(buf){
+  const dv = new DataView(buf);
+  if (dv.getUint32(0, false) !== 0x52494646) throw new Error("Kein RIFF/WAV");
+  let off = 12, fmt = null, dataOff = -1, dataLen = 0;
+  while (off + 8 <= dv.byteLength){
+    const id = dv.getUint32(off, false), sz = dv.getUint32(off + 4, true);
+    if (id === 0x666d7420){ // "fmt "
+      fmt = { format: dv.getUint16(off + 8, true), channels: dv.getUint16(off + 10, true),
+              rate: dv.getUint32(off + 12, true), bits: dv.getUint16(off + 22, true) };
+    } else if (id === 0x64617461){ // "data"
+      dataOff = off + 8; dataLen = sz;
+    }
+    off += 8 + sz + (sz & 1);
+  }
+  if (!fmt || dataOff < 0) throw new Error("WAV unvollständig");
+  const ch = fmt.channels || 1, bytes = fmt.bits >> 3;
+  const frames = Math.floor(dataLen / (bytes * ch));
+  const out = new Float32Array(frames);
+  for (let i = 0; i < frames; i++){
+    let acc = 0;
+    for (let c = 0; c < ch; c++){
+      const pos = dataOff + (i * ch + c) * bytes;
+      let v;
+      if (fmt.format === 3 && fmt.bits === 32) v = dv.getFloat32(pos, true);
+      else if (fmt.bits === 32) v = dv.getInt32(pos, true) / 2147483648;
+      else if (fmt.bits === 24) v = ((dv.getUint8(pos) | (dv.getUint8(pos + 1) << 8) | (dv.getInt8(pos + 2) << 16))) / 8388608;
+      else if (fmt.bits === 16) v = dv.getInt16(pos, true) / 32768;
+      else v = (dv.getUint8(pos) - 128) / 128;
+      acc += v;
+    }
+    out[i] = acc / ch;
+  }
+  return { pcm: out, sampleRate: fmt.rate || 24000 };
+}
+async function xttsSynthPhrase(text, speaker, language, speed, temperature){
+  const url = xttsUrlEl.value.replace(/\/+$/, "");
+  const r = await fetch(url + "/tts", {
+    method: "POST", mode: "cors",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, speaker, language, speed, temperature })
+  });
+  if (!r.ok){
+    let msg = "HTTP " + r.status;
+    try{ msg = (await r.json()).error || msg; }catch(e){}
+    throw new Error("XTTS: " + msg);
+  }
+  return parseWav(await r.arrayBuffer());
+}
+
+/* Eine Sprechphase synthetisieren -> Float32-PCM.
+   opts = { emo, pitchPct, xttsSpeaker } */
+async function synthPhase(text, speakerId, opts = {}){
+  const useEmo = emoEnabled();
+  const em   = useEmo ? (EMOTIONS[opts.emo] || EMOTIONS.neutral) : EMOTIONS.neutral;
+  const jA   = useEmo ? 1 : 0;
+  const seed = text + "|" + (opts.emo || "") + "|" + speakerId + "|" + (opts.xttsSpeaker || "");
+  const p    = 1 + (opts.pitchPct || 0) / 100;                  // Tonhöhe (Resample), engine-unabhängig
+  const gain = em.gain;
+  const tempoVal = parseFloat(tempoEl.value);
+
+  const post = (raw, sr) => {
+    raw = resample(raw, p);
+    if (gain !== 1) for (let i = 0; i < raw.length; i++) raw[i] *= gain;
+    return cleanEdges(raw, sr);
+  };
+
+  /* ---- XTTS-v2 ---- */
+  if (engine() === "xtts"){
+    const speed = clamp(tempoVal * (1 / em.ls) * jitter(seed + "s", 0.05 * jA), 0.5, 2.0);
+    const tempBase = useEmo ? lerp(0.55, 0.95, parseFloat(exprEl.value)) : 0.72;
+    const temp = clamp(tempBase + (em.ns - 1) * 0.4 * jA + (jitter(seed + "t", 0.08 * jA) - 1), 0.3, 1.15);
+    const res = await xttsSynthPhrase(normalizeForTTS(text), opts.xttsSpeaker,
+                                      xLangEl.value || "de", speed, temp);
+    return { pcm: post(res.pcm, res.sampleRate), sampleRate: res.sampleRate };
+  }
+
+  /* ---- Piper (im Browser) ---- */
+  const idsList = await phonemize(normalizeForTTS(text));
+  const sr = cfg.audio.sample_rate || 22050;
+  const base = cfg.inference.length_scale ?? 1.0;
+  const lsTempo = Math.max(0.3, base * (2 - tempoVal));
+  const expr   = useEmo ? parseFloat(exprEl.value) : 0;
+  const nsBase = useEmo ? lerp(0.30, 0.86, expr) : (cfg.inference.noise_scale ?? 0.333);
+  const nwBase = useEmo ? lerp(0.30, 0.90, expr) : (cfg.inference.noise_w ?? 0.333);
+  const nS = clamp(nsBase * em.ns * jitter(seed + "a", 0.07 * jA), 0.15, 1.05);
+  const nW = clamp(nwBase * em.nw * jitter(seed + "b", 0.06 * jA), 0.15, 1.10);
+  const lS = clamp(lsTempo * em.ls * jitter(seed + "c", 0.05 * jA) * p, 0.25, 2.4);
+
+  const parts = [];
+  let firstChunk = true;
+  for (const ids of idsList){
+    if (!ids || !ids.length) continue;
+    const bi = BigInt64Array.from(ids, v => BigInt(v));
+    const feeds = {
+      input: new ort.Tensor("int64", bi, [1, ids.length]),
+      input_lengths: new ort.Tensor("int64", BigInt64Array.from([BigInt(ids.length)]), [1]),
+      scales: new ort.Tensor("float32", Float32Array.from([nS, lS, nW]), [3])
+    };
+    if ((cfg.num_speakers || 1) > 1)
+      feeds.sid = new ort.Tensor("int64", BigInt64Array.from([BigInt(speakerId)]), [1]);
+    const res = await ortSession.run(feeds);
+    const key = ortSession.outputNames[0] || "output";
+    let chunk = resample(new Float32Array(res[key].data), p);
+    if (gain !== 1) for (let i = 0; i < chunk.length; i++) chunk[i] *= gain;
+    chunk = cleanEdges(chunk, sr);
+    if (!firstChunk) parts.push(new Float32Array(Math.round(sr * gapSentence())));
+    parts.push(chunk);
+    firstChunk = false;
+  }
+  return { pcm: parts.length ? concatF32(parts) : new Float32Array(0), sampleRate: sr };
+}
+
+/* ----------------------------------------------------------------------------
+   Skript parsen
+---------------------------------------------------------------------------- */
+/* Pausen-Kommando im Text:  [500ms]  [1.2s]  [pause 750]  [800]  (ohne Einheit = ms) */
+const PAUSE_SRC = "\\[\\s*(?:pause\\s*[:=]?\\s*)?(\\d+(?:[.,]\\d+)?)\\s*(ms|s|sek\\w*|sec\\w*|milli\\w*)?\\s*\\]";
+function pauseMs(num, unit){
+  const v = parseFloat(String(num).replace(",", "."));
+  return Math.max(0, Math.min(10000, Math.round(/^(s|sek|sec)/i.test(unit || "") ? v * 1000 : v)));
+}
+function parsePauses(text){
+  const re = new RegExp(PAUSE_SRC, "gi"), parts = [];
+  let last = 0, m;
+  while ((m = re.exec(text))){
+    const pre = text.slice(last, m.index).trim();
+    if (pre) parts.push({ t: pre });
+    parts.push({ ms: pauseMs(m[1], m[2]) });
+    last = re.lastIndex;
+  }
+  const tail = text.slice(last).trim();
+  if (tail) parts.push({ t: tail });
+  return parts.length ? parts : [{ t: text.trim() }];
+}
+
+function parseScript(){
+  const a = (nameAEl.value.trim() || "Schleumel").toLowerCase();
+  const b = (nameBEl.value.trim() || "Schwurbel").toLowerCase();
+  const segs = [];
+  const useEmo = emoEnabled();
+  const onlyPause = new RegExp("^" + PAUSE_SRC + "$", "i");
+  let unknownWarned = false;
+  const blocks = scriptEl.value.split(/\n\s*\n/);
+  for (const block of blocks){
+    const text = block.trim(); if (!text) continue;
+
+    const op = text.match(onlyPause);          // eigenständige Pause (ganzer Absatz)
+    if (op){ segs.push({ pause: pauseMs(op[1], op[2]) }); continue; }
+
+    const m = text.match(/^\s*([^:\n]{1,60}):\s*([\s\S]+)$/);
+    let who = "A", body = text, emo = null;
+    if (m){
+      const rawName = m[1].trim();
+      if (useEmo){
+        const tagM = rawName.match(/[([]\s*([A-Za-zÄÖÜäöüß-]{2,20})\s*[)\]]/);
+        emo = normalizeEmo(tagM && tagM[1]);
+        if (tagM && !emo && !unknownWarned){ log(`Unbekannte Emotion „${tagM[1]}“ – ignoriert.`); }
+      }
+      const nm = rawName.replace(/[([][^)\]]*[)\]]/g, "").trim().toLowerCase();
+      body = m[2].trim();
+      if (nm === b || (b && nm.startsWith(b))) who = "B";
+      else if (nm === a || (a && nm.startsWith(a))) who = "A";
+      else if (!unknownWarned){ log(`Unbekannter Sprecher „${nm}“ – Stimme A verwendet.`); unknownWarned = true; }
+    }
+    body = body.replace(/\s+/g, " ").trim();
+    const parts = parsePauses(body);
+    const spoken = parts.filter(p => p.t).map(p => p.t).join(" ").trim();
+    if (!spoken && !parts.some(p => p.ms)) continue;
+    if (useEmo && autoemoEl.checked && !emo) emo = autoEmo(spoken);
+    segs.push({ who, text: spoken, emo: emo || "neutral", parts });
+  }
+  return segs;
+}
+
+/* ----------------------------------------------------------------------------
+   Gesamt-Rendering (mit Cache je Konfiguration)
+---------------------------------------------------------------------------- */
+let lastRender = null; // { key, pcm, sampleRate }
+function renderKey(segs){
+  return JSON.stringify([segs, engineEl.value,
+    voiceAEl.value, voiceBEl.value, xVoiceAEl.value, xVoiceBEl.value, xLangEl.value, xttsUrlEl.value,
+    tempoEl.value, gapEl.value, trimEl.checked, phantomEl.checked,
+    emoOnEl.checked, exprEl.value, pitchAEl.value, pitchBEl.value, autoemoEl.checked]);
+}
+async function renderAll(){
+  const segs = parseScript();
+  if (!segs.length) throw new Error("Kein Dialogtext vorhanden.");
+  const key = renderKey(segs);
+  if (lastRender && lastRender.key === key) return lastRender;
+  const xtts = engine() === "xtts";
+  if (xtts) await xttsEnsure(); else await ensureModel();
+  const spk    = { A:+voiceAEl.value, B:+voiceBEl.value };
+  const xspk   = { A: xVoiceAEl.value, B: xVoiceBEl.value };
+  const pitch  = { A:+pitchAEl.value, B:+pitchBEl.value };
+  const nameOf = { A: nameAEl.value.trim() || "Schleumel", B: nameBEl.value.trim() || "Schwurbel" };
+  const chunks = [];
+  let sr = xtts ? 24000 : (cfg.audio.sample_rate || 22050);
+  const silence = ms => new Float32Array(Math.max(0, Math.round(sr * ms / 1000)));
+  for (let i = 0; i < segs.length; i++){
+    const g = segs[i];
+    if (g.pause != null){                       // eigenständiges Pausen-Kommando
+      status(`Pause ${g.pause} ms (${i + 1}/${segs.length}) …`);
+      chunks.push(silence(g.pause));
+      continue;
+    }
+    setProg(i / segs.length, true);
+    const opts = { emo: g.emo, pitchPct: pitch[g.who], xttsSpeaker: xspk[g.who] };
+    for (const part of (g.parts || [{ t: g.text }])){
+      if (part.ms != null){ chunks.push(silence(part.ms)); continue; }
+      if (!part.t) continue;
+      status(`Synthetisiere ${i + 1}/${segs.length} – ${nameOf[g.who]}` +
+             (g.emo && g.emo !== "neutral" ? ` (${g.emo})` : "") +
+             (xtts ? " · XTTS" : "") + " …");
+      const { pcm, sampleRate } = await synthPhase(part.t, spk[g.who], opts);
+      sr = sampleRate;
+      chunks.push(pcm);
+    }
+    // automatische Sprecherpause – entfällt, wenn als Nächstes ein Pausen-Kommando kommt
+    if (i < segs.length - 1 && segs[i + 1].pause == null) chunks.push(silence(gapTurn() * 1000));
+  }
+  setProg(null, false);
+  status("Synthese fertig.");
+  lastRender = { key, pcm: concatF32(chunks), sampleRate: sr };
+  return lastRender;
+}
+
+/* ----------------------------------------------------------------------------
+   Wiedergabe
+---------------------------------------------------------------------------- */
+let audioCtx = null, currentSource = null;
+function stopPlayback(){
+  try{ if (currentSource){ currentSource.onended = null; currentSource.stop(); } }catch(e){}
+  currentSource = null;
+  try{ window.speechSynthesis && window.speechSynthesis.cancel(); }catch(e){}
+  playBtn.disabled = false; stopBtn.disabled = true;
+}
+function playPcm(float32, sampleRate){
+  stopPlayback();
+  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  const buf = audioCtx.createBuffer(1, float32.length, sampleRate);
+  buf.copyToChannel(float32, 0);
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf; src.connect(audioCtx.destination);
+  src.onended = () => { playBtn.disabled = false; stopBtn.disabled = true; status("Fertig."); };
+  currentSource = src;
+  playBtn.disabled = true; stopBtn.disabled = false;
+  src.start();
+}
+
+/* Ersatz: Browser-Stimme */
+function speakFallback(){
+  const segs = parseScript();
+  if (!segs.length){ status("Kein Dialogtext vorhanden."); return; }
+  const synth = window.speechSynthesis;
+  if (!synth){ status("Keine Sprachausgabe verfügbar."); return; }
+  synth.cancel();
+  const voices = synth.getVoices().filter(v => /de/i.test(v.lang));
+  playBtn.disabled = true; stopBtn.disabled = false;
+  let i = 0;
+  const next = () => {
+    if (i >= segs.length){ playBtn.disabled = false; stopBtn.disabled = true; status("Fertig."); return; }
+    const s = segs[i++];
+    status(`Browser-Stimme: Phase ${i}/${segs.length} …`);
+    const u = new SpeechSynthesisUtterance(s.text);
+    u.lang = "de-DE";
+    if (voices.length) u.voice = voices[s.who === "B" ? Math.min(1, voices.length - 1) : 0];
+    u.pitch = s.who === "B" ? 0.85 : 1.15;
+    u.rate = parseFloat(tempoEl.value);
+    u.onend = next; u.onerror = next;
+    synth.speak(u);
+  };
+  next();
+}
+
+/* ----------------------------------------------------------------------------
+   WAV / MP3
+---------------------------------------------------------------------------- */
+function pcm2wav(buffer, sampleRate){
+  const n = buffer.length, view = new DataView(new ArrayBuffer(44 + n * 2));
+  const w32 = (o, v) => view.setUint32(o, v, true), w16 = (o, v) => view.setUint16(o, v, true);
+  w32(0, 0x46464952); w32(4, 36 + n * 2); w32(8, 0x45564157);
+  w32(12, 0x20746d66); w32(16, 16); w16(20, 1); w16(22, 1);
+  w32(24, sampleRate); w32(28, sampleRate * 2); w16(32, 2); w16(34, 16);
+  w32(36, 0x61746164); w32(40, n * 2);
+  let p = 44;
+  for (let i = 0; i < n; i++){
+    let v = buffer[i];
+    v = v > 1 ? 1 : v < -1 ? -1 : v;
+    view.setInt16(p, v < 0 ? v * 0x8000 : v * 0x7fff, true); p += 2;
+  }
+  return new Blob([view.buffer], { type:"audio/wav" });
+}
+function pcm2mp3(float32, sampleRate){
+  const L = window.lamejs;
+  if (!L || !L.Mp3Encoder) throw new Error("MP3-Encoder nicht geladen.");
+  const enc = new L.Mp3Encoder(1, sampleRate, 128);
+  const i16 = new Int16Array(float32.length);
+  for (let i = 0; i < float32.length; i++){
+    let v = float32[i]; v = v > 1 ? 1 : v < -1 ? -1 : v;
+    i16[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+  }
+  const out = []; const block = 1152;
+  for (let i = 0; i < i16.length; i += block){
+    const buf = enc.encodeBuffer(i16.subarray(i, i + block));
+    if (buf.length) out.push(new Uint8Array(buf));
+  }
+  const end = enc.flush();
+  if (end.length) out.push(new Uint8Array(end));
+  return new Blob(out, { type:"audio/mpeg" });
+}
+function slug(s){
+  return (s || "dialog").toLowerCase()
+    .replace(/[ä]/g,"ae").replace(/[ö]/g,"oe").replace(/[ü]/g,"ue").replace(/[ß]/g,"ss")
+    .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0, 50) || "dialog";
+}
+function download(blob, filename){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* ----------------------------------------------------------------------------
+   Events
+---------------------------------------------------------------------------- */
+function setBusy(v){
+  busy = v;
+  [genBtn, playBtn].forEach(b => { if (b) b.disabled = v; });
+  if (v){ mp3Btn.disabled = true; wavBtn.disabled = true; }
+  else { refreshSynthButtons(); }
+}
+
+genBtn.addEventListener("click", () => {
+  const topic = topicEl.value.trim();
+  if (!topic){ topicEl.focus(); status("Bitte zuerst ein Thema eingeben."); return; }
+  const starter = document.querySelector('input[name="starter"]:checked').value;
+  const nameA = nameAEl.value.trim() || "Schleumel";
+  const nameB = nameBEl.value.trim() || "Schwurbel";
+  const [nS, nO] = starter === "A" ? [nameA, nameB] : [nameB, nameA];
+  const nPhases = Math.min(5, Math.max(2, parseInt(phasesEl.value, 10) || 2));
+  phasesEl.value = nPhases;
+  scriptEl.value = generateDialogue(topic, nS, nO, nPhases);
+  lastRender = null;
+  status(`Vorschlag erstellt (${nPhases} Sprechphasen je Person) – jetzt bei Bedarf bearbeiten.`);
+});
+
+playBtn.addEventListener("click", async () => {
+  if (busy) return;
+  if (engine() === "piper" && !piperAvailable()){ speakFallback(); return; }
+  setBusy(true);
+  try{
+    const { pcm, sampleRate } = await renderAll();
+    setBusy(false);
+    if (!pcm.length){ status("Nichts zu spielen."); return; }
+    playPcm(pcm, sampleRate);
+    status("Wiedergabe …");
+  }catch(e){
+    setBusy(false); status("Fehler: " + e.message); log("Fehler: " + (e.stack || e.message));
+  }
+});
+
+stopBtn.addEventListener("click", stopPlayback);
+
+mp3Btn.addEventListener("click", async () => {
+  if (busy) return;
+  setBusy(true);
+  try{
+    const { pcm, sampleRate } = await renderAll();
+    status("Kodiere MP3 …");
+    const blob = pcm2mp3(pcm, sampleRate);
+    download(blob, `${slug(nameAEl.value)}-vs-${slug(nameBEl.value)}_${slug(topicEl.value)}.mp3`);
+    status(`MP3 gespeichert (${(blob.size / 1024).toFixed(0)} KB).`);
+  }catch(e){
+    status("Fehler: " + e.message); log("Fehler: " + (e.stack || e.message));
+  }finally{ setBusy(false); }
+});
+
+wavBtn.addEventListener("click", async () => {
+  if (busy) return;
+  setBusy(true);
+  try{
+    const { pcm, sampleRate } = await renderAll();
+    status("Schreibe WAV …");
+    const blob = pcm2wav(pcm, sampleRate);
+    download(blob, `${slug(nameAEl.value)}-vs-${slug(nameBEl.value)}_${slug(topicEl.value)}.wav`);
+    status(`WAV gespeichert (${(blob.size / 1048576).toFixed(1)} MB).`);
+  }catch(e){
+    status("Fehler: " + e.message); log("Fehler: " + (e.stack || e.message));
+  }finally{ setBusy(false); }
+});
+
+/* ----------------------------------------------------------------------------
+   Videoclip (MP4/WebM) aus Bild(ern) + Dialog-Tonspur, via MediaRecorder
+---------------------------------------------------------------------------- */
+const clipImgsEl = $("#clipImgs"), clipListEl = $("#clipList"), clipResEl = $("#clipRes");
+const clipFitEl = $("#clipFit"), clipAnimEl = $("#clipAnim"), clipAutoEl = $("#clipAuto"), clipSecEl = $("#clipSec");
+const clipForceMp4El = $("#clipForceMp4");
+/* ffmpeg.wasm: die Glue-Dateien liegen lokal (ffmpeg/ffmpeg.js + ffmpeg/814.ffmpeg.js,
+   ~8 KB); Core + WASM (~32 MB) kommen einmalig vom CDN und werden als Blob übergeben.
+   Single-threaded – kein COOP/COEP nötig. */
+const FFCORE = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
+let ffmpeg = null;
+async function toBlobURL(url, mime){
+  const buf = await (await fetch(url)).arrayBuffer();
+  return URL.createObjectURL(new Blob([buf], { type: mime }));
+}
+async function getFfmpeg(){
+  if (ffmpeg) return ffmpeg;
+  if (!window.FFmpegWASM || !window.FFmpegWASM.FFmpeg)
+    throw new Error("ffmpeg/ffmpeg.js nicht geladen (Ordner „ffmpeg/“ mit hochladen).");
+  clipStatus("Lade Video-Umwandler (ffmpeg, einmalig ~32 MB) …");
+  const ff = new window.FFmpegWASM.FFmpeg();
+  ff.on("progress", ({ progress }) => {
+    if (progress >= 0 && progress <= 1) setClipProg(0.1 + progress * 0.88, true);
+  });
+  await ff.load({
+    coreURL: await toBlobURL(`${FFCORE}/ffmpeg-core.js`, "text/javascript"),
+    wasmURL: await toBlobURL(`${FFCORE}/ffmpeg-core.wasm`, "application/wasm")
+  });
+  ffmpeg = ff;
+  return ff;
+}
+async function webmToMp4(blob){
+  const ff = await getFfmpeg();
+  await ff.writeFile("in.webm", new Uint8Array(await blob.arrayBuffer()));
+  clipStatus("Wandle in MP4 um (ffmpeg) …"); setClipProg(0.1, true);
+  await ff.exec(["-i", "in.webm", "-c:v", "libx264", "-preset", "veryfast",
+    "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "out.mp4"]);
+  const data = await ff.readFile("out.mp4");
+  try{ await ff.deleteFile("in.webm"); await ff.deleteFile("out.mp4"); }catch(e){}
+  return new Blob([data.buffer], { type: "video/mp4" });
+}
+const clipMakeEl = $("#clipMake"), clipProgEl = $("#clipProg"), clipStatusEl = $("#clipStatus");
+const clipPrev = $("#clipPreview"), clipCanvasEl = $("#clipCanvas"), clipSecWrapEl = $("#clipSecWrap");
+let clipImages = [];
+let clipRecorder = null, clipStopEarly = false;
+
+function clipStatus(t){ clipStatusEl.textContent = t || ""; }
+function setClipProg(v, show){ clipProgEl.hidden = !show && v == null; if (v != null) clipProgEl.value = v; }
+
+clipAutoEl.addEventListener("change", () => { clipSecWrapEl.hidden = clipAutoEl.checked; });
+
+clipImgsEl.addEventListener("change", async () => {
+  for (const f of Array.from(clipImgsEl.files)){
+    if (!f.type.startsWith("image/")) continue;
+    if (clipImages.length >= 12){ clipStatus("Maximal 12 Bilder."); break; }
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    const ok = await new Promise(res => { img.onload = () => res(true); img.onerror = () => res(false); img.src = url; });
+    if (ok && img.naturalWidth) clipImages.push({ name: f.name, url, img });
+    else URL.revokeObjectURL(url);
+  }
+  clipImgsEl.value = "";
+  renderClipList();
+});
+
+function renderClipList(){
+  clipListEl.innerHTML = "";
+  clipImages.forEach((it, i) => {
+    const d = document.createElement("div"); d.className = "thumb";
+    const im = document.createElement("img"); im.src = it.url; im.alt = it.name;
+    const bar = document.createElement("div"); bar.className = "bar";
+    const mk = (t, fn, title) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.title = title; b.onclick = fn; return b; };
+    bar.appendChild(mk("◀", () => clipMove(i, -1), "nach vorne"));
+    const idx = document.createElement("span"); idx.className = "idx"; idx.textContent = (i + 1) + "/" + clipImages.length;
+    bar.appendChild(idx);
+    bar.appendChild(mk("▶", () => clipMove(i, 1), "nach hinten"));
+    bar.appendChild(mk("✕", () => { URL.revokeObjectURL(it.url); clipImages.splice(i, 1); renderClipList(); }, "entfernen"));
+    d.appendChild(im); d.appendChild(bar);
+    clipListEl.appendChild(d);
+  });
+}
+function clipMove(i, dir){
+  const j = i + dir;
+  if (j < 0 || j >= clipImages.length) return;
+  [clipImages[i], clipImages[j]] = [clipImages[j], clipImages[i]];
+  renderClipList();
+}
+
+function drawFitted(cx, img, W, H, mode){
+  cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
+  const ir = img.naturalWidth / img.naturalHeight, tr = W / H, wide = ir > tr;
+  let dw, dh;
+  if (mode === "cover" ? !wide : wide){ dw = W; dh = W / ir; }
+  else { dh = H; dw = H * ir; }
+  cx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+}
+/* Ken-Burns / Schwenk: Bild bildschirmfüllend + Overscan, Transform über t01 (0..1). */
+const CLIP_ANIM_SEQ = ["kb", "panlr", "zoomin", "panrl", "zoomout", "panud"];
+const easeInOut = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+function animFor(i){
+  const v = clipAnimEl.value;
+  return v === "auto" ? CLIP_ANIM_SEQ[i % CLIP_ANIM_SEQ.length] : v;
+}
+function drawFrame(cx, img, W, H, fit, anim, t01){
+  cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
+  if (!anim || anim === "none"){ drawFitted(cx, img, W, H, fit); return; }
+  const e = easeInOut(Math.min(1, Math.max(0, t01)));
+  const ir = img.naturalWidth / img.naturalHeight, tr = W / H;
+  let cw, ch;                                   // "cover"-Grundgröße
+  if (ir > tr){ ch = H; cw = H * ir; } else { cw = W; ch = W / ir; }
+  const Z0 = 1.05, Z1 = 1.18;
+  let scale = Z0 + (Z1 - Z0) * e, cxr = 0.5, cyr = 0.5;
+  if (anim === "zoomout")      scale = Z1 - (Z1 - Z0) * e;
+  else if (anim === "panlr"){  scale = Z1; cxr = 0.12 + 0.76 * e; }
+  else if (anim === "panrl"){  scale = Z1; cxr = 0.88 - 0.76 * e; }
+  else if (anim === "panud"){  scale = Z1; cyr = 0.12 + 0.76 * e; }
+  else if (anim === "kb"){     cxr = 0.30 + 0.40 * e; cyr = 0.44 + 0.14 * e; }
+  const dw = cw * scale, dh = ch * scale;
+  cx.drawImage(img, -(dw - W) * cxr, -(dh - H) * cyr, dw, dh);
+}
+function pickClipMime(){
+  const c = [
+    'video/mp4;codecs="avc1.42E01E,mp4a.40.2"',
+    'video/mp4;codecs=h264,aac',
+    'video/mp4',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm'
+  ];
+  return (window.MediaRecorder && c.find(m => { try{ return MediaRecorder.isTypeSupported(m); }catch(e){ return false; } })) || "";
+}
+
+async function buildClip(){
+  if (clipRecorder){ clipStopEarly = true; try{ clipRecorder.stop(); }catch(e){} return; }
+  if (busy) return;
+  if (!clipImages.length){ clipStatus("Bitte zuerst ein oder mehrere Bilder wählen."); return; }
+  if (!window.MediaRecorder){ clipStatus("Dieser Browser kann keine Videoaufnahme (MediaRecorder)."); return; }
+
+  setBusy(true);
+  if (clipPrev.src){ URL.revokeObjectURL(clipPrev.src); clipPrev.removeAttribute("src"); }
+  clipPrev.hidden = true;
+  try{
+    clipStatus("Synthetisiere Tonspur …");
+    const { pcm, sampleRate } = await renderAll();
+    if (!pcm.length) throw new Error("Keine Tonspur – Dialog leer?");
+    const dur = pcm.length / sampleRate;
+
+    const [W, H] = clipResEl.value.split("x").map(Number);
+    const fit = clipFitEl.value;
+    const N = clipImages.length;
+    const perImg = clipAutoEl.checked
+      ? Math.max(0.6, dur / N)
+      : Math.max(0.6, parseFloat(clipSecEl.value) || 4);
+
+    const cv = clipCanvasEl; cv.width = W; cv.height = H;
+    const cx = cv.getContext("2d", { alpha: false });
+    drawFrame(cx, clipImages[0].img, W, H, fit, animFor(0), 0);
+
+    // Audio -> MediaStream
+    const actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") await actx.resume();
+    const abuf = actx.createBuffer(1, pcm.length, sampleRate);
+    abuf.copyToChannel(pcm, 0);
+    const srcNode = actx.createBufferSource(); srcNode.buffer = abuf;
+    const dest = actx.createMediaStreamDestination();
+    srcNode.connect(dest);
+
+    const fps = 25;
+    const vStream = cv.captureStream(fps);
+    const stream = new MediaStream([...vStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+
+    const mime = pickClipMime();
+    const chunks = [];
+    const rec = new MediaRecorder(stream, mime
+      ? { mimeType: mime, videoBitsPerSecond: 4500000, audioBitsPerSecond: 160000 }
+      : { videoBitsPerSecond: 4500000 });
+    clipRecorder = rec;
+    clipStopEarly = false;
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+
+    const done = new Promise(resolve => { rec.onstop = resolve; });
+
+    const isMp4 = (mime || rec.mimeType || "").indexOf("mp4") >= 0;
+    clipMakeEl.textContent = "⏹ Aufnahme beenden";
+    clipStatus(`Nimm auf … (Echtzeit, ~${Math.ceil(dur)} s) · Format ${isMp4 ? "MP4" : "WebM"}`);
+    setClipProg(0, true);
+
+    rec.start(250);
+    const t0 = performance.now();
+    srcNode.start();
+
+    let raf = 0;
+    const tick = () => {
+      const t = (performance.now() - t0) / 1000;
+      const idx = Math.min(N - 1, Math.max(0, Math.floor(t / perImg)));
+      const tin = Math.min(1, Math.max(0, (t - idx * perImg) / perImg));
+      drawFrame(cx, clipImages[idx].img, W, H, fit, animFor(idx), tin);
+      let a = 0;
+      if (t < 0.35) a = 1 - t / 0.35;
+      else if (t > dur - 0.4) a = Math.min(1, (t - (dur - 0.4)) / 0.4);
+      if (a > 0){ cx.fillStyle = `rgba(0,0,0,${a.toFixed(3)})`; cx.fillRect(0, 0, W, H); }
+      setClipProg(Math.min(1, t / dur));
+      if (t >= dur || clipStopEarly){
+        try{ srcNode.stop(); }catch(e){}
+        try{ rec.state !== "inactive" && rec.stop(); }catch(e){}
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+
+    await done;
+    cancelAnimationFrame(raf);
+    try{ actx.close(); }catch(e){}
+    clipRecorder = null;
+    clipMakeEl.textContent = "🎬 MP4 erstellen";
+
+    if (!chunks.length) throw new Error("Aufnahme leer.");
+    let blob = new Blob(chunks, { type: isMp4 ? "video/mp4" : "video/webm" });
+    let ext = isMp4 ? "mp4" : "webm";
+
+    if (!isMp4 && clipForceMp4El.checked){
+      try{
+        blob = await webmToMp4(blob);
+        ext = "mp4";
+      }catch(e){
+        log("MP4-Umwandlung fehlgeschlagen: " + (e.message || e));
+        clipStatus("MP4-Umwandlung nicht möglich – speichere WebM. (" + (e.message || e) + ")");
+      }
+    }
+    setClipProg(null, false);
+
+    const fn = `${slug(nameAEl.value)}-vs-${slug(nameBEl.value)}_${slug(topicEl.value)}.${ext}`;
+    download(blob, fn);
+    if (clipPrev.src) URL.revokeObjectURL(clipPrev.src);
+    clipPrev.src = URL.createObjectURL(blob); clipPrev.hidden = false;
+    clipStatus(`${ext.toUpperCase()} fertig (${(blob.size / 1048576).toFixed(1)} MB` +
+      (ext === "webm" ? " – MP4-Umwandlung ist deaktiviert" : "") + ").");
+  }catch(e){
+    clipRecorder = null;
+    clipMakeEl.textContent = "🎬 MP4 erstellen";
+    setClipProg(null, false);
+    clipStatus("Fehler: " + (e.message || e));
+    log("Video-Fehler: " + (e.stack || e.message || e));
+  }finally{ setBusy(false); }
+}
+clipMakeEl.addEventListener("click", buildClip);
+
+/* Konfig-&Auml;nderungen entwerten das Render-Cache */
+[voiceAEl, voiceBEl, tempoEl, scriptEl, nameAEl, nameBEl, trimEl, phantomEl, gapEl,
+ emoOnEl, exprEl, pitchAEl, pitchBEl, autoemoEl,
+ engineEl, xVoiceAEl, xVoiceBEl, xLangEl, xttsUrlEl].forEach(el =>
+  el.addEventListener("change", () => { lastRender = null; }));
+
+/* GPU-Umschaltung: bestehende Session verwerfen, damit sie neu gebaut wird */
+gpuEl.addEventListener("change", async () => {
+  lastRender = null;
+  if (ortSession){
+    try{ await ortSession.release(); }catch(e){}
+    ortSession = null;
+    log("Beschleunigung geändert – Modell wird beim nächsten Start neu initialisiert.");
+  }
+});
+
+/* Stimm-Probe */
+document.querySelectorAll("[data-probe]").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    if (busy) return;
+    const which = btn.dataset.probe;
+    const xt = engine() === "xtts";
+    const name = (which === "A" ? nameAEl.value : nameBEl.value).trim() || (which === "A" ? "Schleumel" : "Schwurbel");
+    const spk = +(which === "A" ? voiceAEl.value : voiceBEl.value);
+    const xspk = (which === "A" ? xVoiceAEl.value : xVoiceBEl.value);
+    const pitchPct = +(which === "A" ? pitchAEl.value : pitchBEl.value);
+    const sentence = `Ich bin ${name}, und in dieser Sache irrst du dich gewaltig!`;
+    if (!xt && !piperAvailable()){
+      const u = new SpeechSynthesisUtterance(sentence); u.lang = "de-DE";
+      u.pitch = which === "B" ? 0.85 : 1.15; window.speechSynthesis && window.speechSynthesis.speak(u);
+      return;
+    }
+    setBusy(true);
+    try{
+      if (xt) await xttsEnsure(); else await ensureModel();
+      status(`Probe: ${name} · ${xt ? "XTTS „" + xspk + "“" : "Piper Stimme " + String(spk + 1).padStart(3, "0")}` +
+             `, Tonhöhe ${pitchPct > 0 ? "+" : ""}${pitchPct} …`);
+      const { pcm, sampleRate } = await synthPhase(sentence, spk,
+        { emo: emoEnabled() ? "energisch" : "neutral", pitchPct, xttsSpeaker: xspk });
+      setBusy(false);
+      playPcm(pcm, sampleRate);
+    }catch(e){
+      setBusy(false); status("Fehler: " + e.message); log("Probe-Fehler: " + (e.stack || e.message));
+    }
+  });
+});
+
+/* Vorlagen-HTML-Entities -> echte Zeichen (Pools sind der Lesbarkeit halber escaped) */
+for (const k of Object.keys(POOLS)) POOLS[k] = POOLS[k].map(decode);
+</script>
+</body>
+</html>
